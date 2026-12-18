@@ -1,0 +1,2096 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101015">
+<title>CodeCinema • Code visualizer & video studio</title>
+<style>
+/* CodeCinema: responsive workspace, inspector and execution player */
+:root{
+  color-scheme:dark;
+  --bg:#101014;--panel:#19191f;--edge:#303038;--line:#2c2c34;
+  --text:#f6f5fa;--muted:#aaaab9;--quiet:#898997;
+  --orange:#ff9259;--purple:#ac96ff;--mono:Consolas,"Liberation Mono",monospace;
+  --row:clamp(21px,2.84vh,29px);
+}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#41414d transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:15px "Segoe UI",Arial,sans-serif}
+.wrap{width:min(92%,1440px);margin:auto}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input[type=range]{cursor:pointer}
+button{border:0;background:none;font-weight:550;font-size:14px;padding:0 15px;height:39px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:background .15s,color .15s}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--purple);outline-offset:-2px}
+button:disabled{opacity:.38;cursor:default}
+button:active:not(:disabled){transform:translateY(1px)}
+svg{display:block;flex:none}
+[hidden]{display:none!important}
+header{border-bottom:1px solid var(--line);background:#141418}
+.nav,.heading,.panelbar,.tabs,.legend,.dialogtop,.editfoot,.edittools,.narration,.seek,.transport{display:flex;align-items:center;justify-content:space-between}
+.nav{height:68px}
+.brand{display:flex;align-items:center;font-weight:750;letter-spacing:-.95px;font-size:23px}
+.brand>svg{margin-right:10px}
+.brand span{color:var(--orange)}
+.actions,.filename,h2,.speed,.key,.key span,.state{display:flex;align-items:center;gap:10px}
+.tight{gap:3px}
+.divider{height:22px;width:1px;background:var(--edge)}
+.quiet{color:#c6c6d0;padding:0 10px}
+.icon{width:36px;padding:0}
+.compact{font-size:13px;height:32px;padding:0 10px;gap:7px}
+.compact svg{width:15px}
+.outlined{border:1px solid #3a3a44;background:#1b1b21;color:#e1e1ea}
+.light{color:#1d1c22;background:#f4f3f8}
+.light:hover{background:#d5d4df}
+.primary{color:#24170e;background:var(--orange);font-weight:700}
+.primary:hover{background:#ffab7c}
+.quiet:hover:enabled,.outlined:hover,.speed:hover,#lang:hover{background:#2b2b33;color:white}
+.heading{height:clamp(76px,10vh,102px)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,2.4vw,36px);font-weight:650;letter-spacing:-1px}
+h2{font-size:16px;letter-spacing:-.25px;font-weight:600}
+h2 svg{color:var(--orange)}
+.workspace{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:18px;height:clamp(452px,calc(90vh - 273px),800px)}
+.panel{border-radius:16px;border:1px solid var(--edge);background:var(--panel);overflow:hidden;box-shadow:0 4px 14px #00000012}
+.panelbar{padding:0 17px 0 22px;min-height:55px;border-bottom:1px solid var(--line)}
+.filename{font:600 14px var(--mono);color:#e2e1e9;min-width:0}
+.filename span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmark{font:bold 15px Arial;background:#2e334a;color:#acbfff;border-radius:5px;padding:3px 6px}
+.source,.stage{display:flex;flex-direction:column;min-height:0}
+.source{background:#18181e}
+.source .panelbar{background:var(--panel)}
+#code{overflow:auto;flex:1;padding:15px 0;font:clamp(12px,1.06vw,16px)/var(--row) var(--mono);color:#dfdfea;tab-size:4}
+.listing{min-width:max-content}
+.row{display:flex;white-space:pre;align-items:center;padding-right:18px;border-left:3px solid transparent;min-height:var(--row)}
+.row button{font:inherit;color:#828294;width:4.05em;flex:none;height:var(--row);padding:0 1.25em 0 0;justify-content:flex-end;position:relative}
+.row button:hover:enabled{color:white}
+.row button:disabled{opacity:.8}
+.row.on{background:#ff8c4c1b;border-left-color:var(--orange)}
+.row.on button{color:var(--orange);font-weight:bold}
+.row.on button:before{content:"";border:4px solid transparent;border-left:6px solid var(--orange);position:absolute;left:.47em}
+.kw{color:#c4a1ff}.num{color:#ffad7c}.fn{color:#82d5ff}.str{color:#a4dda8}.co{color:#818592}
+.state{color:#c5c4ce;gap:7px;font-size:13px;margin-right:5px}
+.state:before,.key span:before{content:"";width:7px;height:7px;background:#9797aa;border-radius:50%}
+.state.playing:before,.state.done:before{background:#73dfab}
+#scene{flex:1;min-height:0;background:radial-gradient(ellipse at bottom,#7561cd14,transparent 70%),radial-gradient(#ffffff0e .9px,transparent 1px) 0 0/17px 17px,#16161d;display:flex;flex-direction:column}
+.legend{padding:19px 24px 0;gap:12px;font-size:13px;color:var(--muted)}
+#pick{font:600 14px var(--mono);color:#dbdbe7;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pick select{border:none;background:#202029;max-width:100%;padding:4px}
+.key{gap:18px;font-size:12px}
+.key span{gap:7px;white-space:nowrap}
+.key span:before{background:var(--purple);width:9px;height:9px;border-radius:3px}
+#activeKey:before{background:var(--orange)}
+#canvas{flex:1;min-height:0;overflow:auto;position:relative;display:flex;align-items:center;padding:0 5%}
+.chart{height:100%;display:flex;position:relative;align-items:flex-end;flex:1;gap:clamp(7px,1.15vw,20px);padding:44px 0 42px}
+.slot{flex:1;min-width:0;height:100%;max-width:115px;margin:0 auto;position:relative;display:flex;align-items:flex-end}
+.bar{width:100%;position:relative;border-radius:9px 9px 3px 3px;background:linear-gradient(175deg,#bba6ff,#9274ed 95%);box-shadow:inset 0 1px 0 #ffffff5e,0 3px 16px #8361e815;transition:height .32s cubic-bezier(.22,.75,.3,1),background .25s;display:flex;justify-content:center;align-items:flex-start;color:#271d47;font:700 clamp(15px,1.38vw,22px) var(--mono);padding-top:11px}
+.slot.active .bar{color:#421c0c;background:linear-gradient(160deg,#ffb277,#ff8148);box-shadow:inset 0 1px #ffffff69,0 3px 22px #f9652820}
+.index{position:absolute;top:calc(100% + 10px);width:100%;text-align:center;font:13px var(--mono);color:#acabbf}
+.active .index{color:var(--orange)}
+.connector{position:absolute;overflow:visible;color:var(--orange);pointer-events:none}
+.inspector{border-top:1px solid var(--edge)}
+.tabs{height:46px;justify-content:flex-start;gap:25px;padding:0 23px;border-bottom:1px solid var(--line)}
+.tabs button{height:100%;padding:0;border-bottom:2px solid transparent;color:#a7a6b5;font-size:14px;border-radius:0}
+.tabs button:hover{color:#eee}
+.tabs .active{color:var(--orange);border-color:currentColor}
+#func{margin-left:auto;font:13px var(--mono);color:var(--quiet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#notify:empty{display:none}
+#notify{color:var(--orange)}
+#inspect{height:clamp(88px,11vh,126px);overflow:auto;padding:16px 22px;font-size:14px}
+.variables{display:flex;gap:12px;flex-wrap:wrap}
+.cell{display:flex;align-items:center;gap:12px;min-width:84px;justify-content:space-between;background:#22222a;border:1px solid #36363f;border-radius:9px;padding:12px 15px;font:15px var(--mono);color:#ceccdd;overflow-wrap:anywhere}
+.cell b{font-size:18px;color:#c1abff}
+.cell.fresh{background:#38291f;border-color:#875436}
+.fresh b{color:var(--orange)}
+.muted,small{color:var(--muted);font-size:13px}
+.output{white-space:pre-wrap;word-break:break-word;line-height:1.55;font-family:var(--mono);color:#a2e7bc;margin:0}
+.history{width:100%;justify-content:flex-start;text-align:left;white-space:normal;height:auto;padding:6px 3px;font-size:13px;overflow-wrap:anywhere;font-weight:400}
+.history:hover{background:var(--line)}
+.history b{font:13px var(--mono);color:var(--orange);min-width:52px}
+.history em{font:12px var(--mono);color:var(--muted);min-width:38px}
+.stack,.scalar{display:flex;align-items:center;gap:10px;margin:auto;width:100%;justify-content:center;flex-wrap:wrap;padding:16px 0}
+.stack{flex-direction:column;flex-wrap:nowrap}
+.stack .cell{width:min(90%,340px)}
+.scalar .cell{flex-direction:column;min-width:100px;padding:18px;gap:14px}
+.scalar b{font-size:26px}
+.enter{margin:auto;color:#c5b6fa;font:600 22px var(--mono);overflow-wrap:anywhere}
+@keyframes appear{from{opacity:.3;transform:translateY(6px)}}
+.pop{animation:appear .27s ease-out}
+.player{margin:18px 0 24px;padding:16px 23px 15px}
+.narration{justify-content:start;gap:13px}
+#line{color:var(--orange);background:#ff924214;font:600 13px var(--mono);height:27px;padding:0 10px;border-radius:6px;flex:none}
+#explanation{line-height:1.4;font-size:15px;overflow-wrap:anywhere;max-height:64px;overflow:auto;color:#e1e0e9}
+#lang{color:#bcbcc9;font-size:13px;margin-left:auto;gap:6px;padding:0 6px;height:28px}
+#lang svg{width:16px}
+.seek{gap:22px;height:41px}
+input[type=range]{margin:0;width:100%;appearance:none;height:5px;border-radius:8px;background:linear-gradient(to right,var(--orange) var(--played),#393940 var(--played));min-width:0}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#ffa16d;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 4px #ff904920}
+input[type=range]::-moz-range-thumb{background:#ffa16d;border:none;border-radius:50%}
+#counter{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+#counter b{color:#efedf8}
+.transport{display:grid;grid-template-columns:1fr auto 1fr}
+#restart{justify-self:start;padding-left:4px}
+.controls{gap:22px}
+#play{font-size:15px;width:126px;height:43px;border-radius:11px}
+.speed{justify-self:end;position:relative;border:1px solid #383840;border-radius:8px;color:#d9d9e3}
+.speed select{appearance:none;padding:8px 29px 8px 34px;border:none;background:transparent;font-size:14px;font-weight:600;border-radius:8px;text-align:center}
+option{background:#212128}
+.speed svg{position:absolute;pointer-events:none;left:9px;width:16px}
+.speed svg:last-child{left:auto;right:7px}
+dialog{width:min(690px,94%);max-height:92dvh;background:var(--panel);border:1px solid #40404d;color:inherit;border-radius:16px;padding:0;box-shadow:0 16px 90px #0008}
+dialog::backdrop{background:#06060aba;backdrop-filter:blur(5px)}
+.dialogtop{border-bottom:1px solid var(--edge);padding:12px 18px 12px 25px;position:sticky;top:0;background:var(--panel);z-index:1}
+.dialogtop h2{font-size:19px}
+.sheet{padding:22px 25px}
+#gallery{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.example{padding:15px 17px;display:block;text-align:left;background:#222229;border:1px solid #37373e;white-space:normal;height:auto}
+.example.active,.example:hover{border-color:var(--orange)}
+.example b{display:block;font-size:16px;margin:5px 0}
+.example span{font-size:12px;color:var(--orange)}
+.example small{display:block;line-height:1.5;font-weight:400}
+#manual{line-height:1.62;color:#c4c4d2}
+#manual h3{font-size:16px;color:var(--orange)}
+#manual p{margin:7px 0 20px}
+kbd,code{font:14px var(--mono);color:#dccaff}
+.edittools,.editfoot{gap:10px}
+.edittools small{margin-left:auto}
+#input{resize:vertical;display:block;width:100%;height:46vh;background:#121217;border:1px solid #373740;outline:none;border-radius:10px;margin:14px 0;padding:16px;tab-size:4;font:14px/1.6 var(--mono)}
+#input:focus{border-color:#9985de}
+#error{padding:10px 14px;border-radius:8px;color:#ffad9a;background:#4d272430;margin-bottom:12px;overflow-wrap:anywhere}
+#toast{background:#363543;border:1px solid #535261;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:10px;box-shadow:0 8px 30px #0005}
+@media(max-height:815px) and (min-width:901px){
+  .nav{height:57px}.heading{height:68px}.workspace{height:max(435px,calc(100vh - 294px))}
+  .player{padding:10px 20px;margin:13px 0 14px}.seek{height:34px}.panelbar{min-height:48px}
+  #code{padding:10px 0}.tabs{height:40px}#inspect{height:78px;padding:12px 18px}
+  #play{height:39px}.legend{padding-top:14px}
+}
+@media(max-width:1120px){
+  .wrap{width:95%}.workspace{gap:12px;grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
+  .cell{min-width:70px;padding:11px;gap:9px}.variables{gap:8px}.panelbar{padding:0 12px}
+}
+@media(max-width:900px){
+  .wrap{width:min(94%,740px)}.nav{height:59px}.heading{height:72px}
+  .workspace{height:auto;grid-template-columns:1fr;gap:12px}
+  .source{height:250px}.stage{height:425px}.panelbar{min-height:44px}
+  #inspect{height:77px;padding:12px 16px}.tabs{height:41px;padding:0 16px}
+  #code{font-size:13px;line-height:22px;padding:8px 0}.row,.row button{min-height:22px;height:22px}
+  .player{margin-top:12px;padding:12px 15px}.legend{padding:15px 18px 0}
+}
+@media(max-width:600px){
+  .brand{font-size:19px}.brand>svg{width:29px;margin-right:6px}
+  .nav{height:52px}.nav .actions{gap:3px}.nav button{font-size:12px}
+  .heading{height:auto;flex-wrap:wrap;gap:10px;padding:15px 0}
+  h1{font-size:21px}.heading .actions{gap:6px}.heading button{font-size:12px;height:34px;padding:0 8px;gap:4px}
+  .heading svg{width:15px}.heading #browse svg:last-child{display:none}
+  .workspace{gap:9px}.panel{border-radius:12px}.panelbar{min-height:39px}.filename,.compact{font-size:12px}
+  .source{height:193px}#code{font-size:11px;padding:5px 0}.row,.row button{height:19px;min-height:19px}
+  .row button{width:3.4em;padding-right:1em}
+  .stage{height:338px}h2{font-size:14px}.legend{padding:11px 12px 0}.key{gap:10px;font-size:11px}
+  .chart{gap:6px;padding:31px 0 32px}.bar{padding-top:7px;font-size:14px;border-radius:6px 6px 2px 2px}.index{font-size:11px;top:calc(100% + 7px)}
+  #pick,.tabs button,.state{font-size:12px}.tabs{height:34px;gap:18px;padding:0 13px}
+  #inspect{height:61px;padding:10px 12px}.cell{font-size:13px;min-width:56px;padding:8px 9px}.cell b{font-size:15px}
+  .player{padding:10px;margin:9px 0 15px}.narration{gap:8px}#lang{padding:0 4px}#lang span,#restart span,.controls span,.speed svg:first-child{display:none}
+  #line,#counter{font-size:11px}#line{padding:0 6px}#explanation{font-size:13px}.seek{gap:12px;height:33px}
+  .controls{gap:6px}#play{width:85px;height:36px;font-size:14px}.speed select{padding:7px 20px 7px 6px;font-size:12px}.speed svg:last-child{right:3px}
+  .sheet{padding:15px}#gallery{grid-template-columns:1fr}.edittools small{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.edittools,.editfoot,.videooptions,.inputrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.edittools{justify-content:flex-start}.editfoot small{flex:1;line-height:1.45}
+#syntax,.videooptions select,#stdin{background:#111116;border:1px solid #41414c;color:#eeeef5;border-radius:8px;font-size:14px;padding:8px 11px}
+#syntax{color:#cbbaff;font-weight:600}.inputrow,.videooptions label{font-size:13px;color:#bbbaca}
+.inputrow{margin-bottom:13px}#stdin{flex:1;min-width:130px;font:14px var(--mono)}
+#input{height:clamp(150px,42vh,560px)}
+#screening{display:flex;justify-content:center;background:#0e0e13;margin:16px 0;border-radius:10px;overflow:hidden}
+#screening>*{max-height:48vh;max-width:100%;height:auto;object-fit:contain}
+.videooptions{justify-content:space-between}.videooptions select{margin-left:5px}
+#summary{color:#cecddd;font-size:14px;margin:0 0 14px}
+#progress{accent-color:var(--orange);width:100%;margin-bottom:12px}
+#download{padding:11px 16px;text-decoration:none;font-size:14px;border-radius:9px;white-space:nowrap}
+.review{width:100%;padding:18px;font:600 17px/1.55 var(--mono);word-break:break-word;color:#f6f3ff}
+.review small{display:block;font:13px "Segoe UI",sans-serif;margin:0 0 12px;color:var(--orange)}
+@media(max-width:900px){.heading{flex-wrap:wrap;height:auto;padding:14px 0;gap:12px}.heading .actions{flex-wrap:wrap}.heading button{padding:0 10px;font-size:13px}}
+@media(max-width:600px){.heading .actions{width:100%;gap:5px}.heading button{padding:0 7px;flex:auto;font-size:12px}.heading svg{display:none}.edittools{gap:5px}.edittools button,#syntax{font-size:12px;padding:0 8px;height:34px}.editfoot small{flex-basis:100%}.editfoot button{flex:1}.editfoot{gap:7px}.editfoot button{padding:0 8px}#input{font-size:13px;padding:10px}.videooptions label{font-size:12px}.videooptions select{padding:7px;font-size:12px}}
+#quick{display:flex;gap:3px;align-items:center;margin-right:auto;margin-left:24px;padding-left:22px;border-left:1px solid var(--edge)}
+#quick span{font-size:12px;color:var(--muted);margin-right:5px}
+#quick button{font-size:13px;padding:0 10px;color:#d9d4e5;height:30px}
+#quick button:hover{background:#30293d;color:#cbb4ff}
+@media(max-width:800px){#quick{display:none}}
+#question{border:1px solid #62503e;background:#302720;border-radius:11px;color:#ffb080;padding:13px 16px;line-height:1.55;margin-bottom:12px;overflow-wrap:anywhere}
+#promptText{white-space:pre-wrap;color:#f4e6da;font:14px/1.6 var(--mono)}
+#question small{color:#d2c4b6;display:block}
+#stdin[aria-invalid=true]{border-color:#ff9754}
+#editor:has(#question:not([hidden])) #input{height:25vh}
+.programOut{width:max-content;min-width:100%;white-space:pre;word-break:normal;font-size:clamp(14px,1.5vw,21px);padding:12px 0;align-self:flex-start}
+#inspect .output{white-space:pre;word-break:normal}
+#verified{font-size:14px;color:#a0e4bb;margin-bottom:10px}
+#localTag{font-size:12px;color:#a0e4bb}
+#localMode{border:1px solid #41414c;border-radius:10px;padding:10px 14px;margin:12px 0;font-size:14px}
+#localMode summary{color:#cebfff;cursor:pointer;font-weight:600}
+#localMode .editfoot{margin-top:10px}
+#compilerHint{line-height:1.45}
+#stdin{resize:vertical;line-height:1.4}#compilerHint{display:block;margin-top:10px}
+#editor:has(#localMode[open]) #input{height:22vh}
+#error{white-space:pre-wrap;max-height:170px;overflow:auto}
+@media(max-width:800px){#localTag{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><g fill="#ff8952"><path d="M3 18h34v14a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><g transform="rotate(-12 3 16)"><rect x="3" y="8" width="34" height="8" rx="2"/><path d="m10 8 5 8m6-8 5 8" stroke="#101015" stroke-width="3.5"/></g></g><path d="M17 22v11l9-5.5z" fill="#171319"/></svg>Code<span>Cinema</span></div>
+  <nav aria-label="Create a program" id="quick"><span>New</span><button data-create="c">C</button><button data-create="cpp">C++</button><button data-create="java">Java</button><button data-create="py">Python</button></nav>
+  <div class="actions">
+    <span id="localTag" hidden>Local compiler</span><button id="guide" class="quiet"><i data-icon="book"></i>Quick guide</button><span class="divider"></span>
+    <button id="screen" class="quiet icon" aria-label="Enter full screen" title="Full screen"><i data-icon="expand"></i></button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <h1 id="name">Bubble Sort</h1>
+    <div class="actions">
+      <button id="browse" class="outlined"><i data-icon="grid"></i>Examples<i data-icon="down"></i></button>
+      <button id="new" class="light"><i data-icon="plus"></i>New program</button>
+      <button id="export" class="primary"><i data-icon="movie"></i>Export video</button>
+    </div>
+  </div>
+  <p id="verified" hidden></p>
+  <section class="workspace">
+    <section class="panel source">
+      <div class="panelbar">
+        <div class="filename"><strong class="cmark">C</strong><span id="filename"></span></div>
+        <div class="actions tight"><button class="quiet compact" id="edit"><i data-icon="pen"></i>Edit code</button>
+          <button class="quiet icon" id="copy" title="Copy code" aria-label="Copy code"><i data-icon="copy"></i></button>
+        </div>
+      </div>
+      <div id="code" tabindex="0" aria-label="Source code. Select a line number to jump to its next execution."></div>
+    </section>
+    <section class="panel stage">
+      <div class="panelbar"><h2><i data-icon="bars"></i>Visualization</h2><span class="state" id="state"></span></div>
+      <div id="scene">
+        <div class="legend"><div id="pick"></div><div class="key"><span id="baseKey">Value</span><span id="activeKey">Comparing</span></div></div>
+        <div id="canvas"></div>
+      </div>
+      <div class="inspector">
+        <div class="tabs" role="group" aria-label="Inspect program">
+          <button data-tab="vars" class="active">Variables</button><button data-tab="out">Output<span id="notify"></span></button><button data-tab="history">Trace</button>
+          <span id="func"></span>
+        </div>
+        <div id="inspect" tabindex="0"></div>
+      </div>
+    </section>
+  </section>
+  <section class="panel player" aria-label="Execution player">
+    <div class="narration">
+      <button id="line" title="Show current line"></button>
+      <span id="explanation" aria-live="polite"></span>
+      <button id="lang" title="Switch explanation language"><i data-icon="globe"></i><span>English</span></button>
+    </div>
+    <div class="seek"><input type="range" id="timeline" aria-label="Execution step" min="0" value="0"><div id="counter"></div></div>
+    <div class="transport">
+      <button id="restart" title="First step (Home)" class="quiet"><i data-icon="reset"></i><span>Restart</span></button>
+      <div class="actions controls">
+        <button id="prev" class="quiet" title="Previous step (←)" aria-label="Previous step"><i data-icon="prev"></i><span>Back</span></button>
+        <button id="play" class="primary" title="Play or pause (Space)"></button>
+        <button id="next" class="quiet" title="Next step (→)" aria-label="Next step"><span>Next</span><i data-icon="next"></i></button>
+      </div>
+      <label class="speed"><i data-icon="speed"></i><select id="speed" aria-label="Playback speed">
+        <option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+      </select><i data-icon="down"></i></label>
+    </div>
+  </section>
+</main>
+<dialog id="modal"><div class="dialogtop"><h2 id="modalTitle"></h2><button class="quiet icon" id="close" aria-label="Close dialog"><i data-icon="close"></i></button></div>
+  <div id="gallery" class="sheet" hidden></div>
+  <div id="editor" class="sheet" hidden>
+    <div class="edittools">
+      <select id="syntax" aria-label="Programming language"><option value="c">C</option><option value="cpp">C++</option><option value="java">Java</option><option value="py">Python</option></select>
+      <button id="import" class="outlined compact">Open file</button>
+      <button id="starter" class="outlined compact">Sample</button>
+      <input type="file" id="file" accept=".c,.cpp,.cc,.cxx,.java,.py,.txt" hidden>
+      <button id="save" class="outlined compact">Save .c</button>
+      <small>Ctrl + Enter to visualize</small>
+    </div>
+    <textarea id="input" aria-label="Source editor" placeholder="Paste your program here…" wrap="off" spellcheck="false" autocapitalize="off"></textarea>
+    <div id="question" role="status" hidden><b id="questionTitle"></b><div id="promptText"></div><small id="promptHelp"></small></div>
+    <label class="inputrow">Program input<textarea id="stdin" rows="1" placeholder="Enter values now or when prompted" maxlength="12000" autocomplete="off"></textarea></label>
+    <details id="localMode" hidden>
+      <summary>Local compiler</summary>
+      <small id="compilerHint"></small>
+      <div class="editfoot"><label><input id="trust" type="checkbox"> I trust this code</label><button id="compile" class="light" disabled>Compile &amp; run</button></div>
+    </details>
+    <div id="error" role="alert" hidden></div>
+    <div class="editfoot"><small id="hint"></small><button class="outlined" id="walk" title="Highlight source lines without running the program">Walkthrough</button><button class="primary" id="run"><i data-icon="play"></i>Visualize</button></div>
+  </div>
+  <section id="studio" class="sheet" hidden>
+    <div class="videooptions"><label>Layout <select id="shape"><option value="wide">16:9 · Landscape</option><option value="tall">9:16 · Shorts</option></select></label>
+    <label>Format <select id="format"><option value="mp4">MP4</option><option value="webm">WebM</option></select></label><label>Speed <select id="rate"></select></label></div>
+    <div id="screening"><canvas id="film" width="1280" height="720"></canvas><video id="result" playsinline controls hidden></video></div>
+    <div id="summary"></div>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <div class="editfoot"><small id="notice" role="status"></small><button id="cancel" class="outlined" hidden>Cancel</button><button id="generate" class="primary">Create video</button><a class="primary" id="download" hidden>Download video</a></div>
+  </section>
+  <article id="manual" class="sheet" hidden>
+    <h3>Your first run</h3>
+    <p>Bubble Sort opens at its first comparison. The orange bars show the two array elements being tested. Press <b>Next</b> three times and watch the temporary variable hold a value during the swap. Use <b>Restart</b> to begin at main().</p>
+    <p>Choose <b>Edit code</b> to change a number and select <b>Visualize</b>. Choose <b>Output</b> to see what your program has printed so far. <b>Trace</b> lists recent steps. Select any line number to jump to its next recorded step.</p>
+    <h3>Reading the screen</h3>
+    <p>Each step is a snapshot just after an operation. One line may produce several steps. Lavender shows stored values, orange shows activity, and ? means uninitialized. Bar height follows absolute value. Negative values keep their sign. During recursion, the top frame is the current call.</p>
+    <p>Use the globe button to switch between English and Hinglish. Press <kbd>Space</kbd> to play or pause, <kbd>←</kbd> and <kbd>→</kbd> to step, or <kbd>Home</kbd> and <kbd>End</kbd> to jump.</p>
+    <div id="localGuide" hidden><h3>Run with an installed toolchain</h3>
+    <p>Open <b>Local compiler</b> in the editor and enter all standard input before running. The local process runs with your account permissions. Only run trusted source. CodeCinema compares the real output with the simulation. When they agree you can play the simulated steps. Other programs get a replay of the real console output.</p></div>
+    <h3>Bring your own program</h3>
+    <p>Choose <b>New program</b>, select C, C++, Java or Python and paste your code. <b>Open file</b> detects the language from the extension. Enter values separated by spaces in <b>Program input</b>, or wait for the input prompt and press Enter to continue. Press <b>Visualize</b> or Ctrl + Enter. Save your source before switching examples or closing the page.</p>
+    <p>The offline interpreter supports a teaching subset. Use integers up to the safe JavaScript integer range, simple expressions, one-dimensional arrays, loops, if/else and recursive integer functions. C supports common numeric scanf and printf formats including %4d, %ld, %lld, %04d and %.2f. Basic float and double calculations use browser precision. Integer overflow, complex formats and rounding may differ from a compiler. In C++ try cin, cout, swap and basic vector&lt;int&gt; initialization. Java supports a single class with static methods, Scanner.nextInt and System.out. Python supports lists, tuple swaps, range, len, sum, def, print and int(input()). Use // for integer division.</p>
+    <p>Limits are 12,000 source characters, 3,000 steps, 32 nested calls and 24 elements per array. Advanced libraries, objects, pointers, file access and general string operations are outside this subset. This simulator can differ from a full compiler. <b>Walkthrough</b> highlights nonblank lines in source order without running them or calculating output.</p>
+    <h3>Make a video</h3>
+    <p>Set English or Hinglish in the player. <b>Export video</b> includes every step from the beginning. Choose the layout and speed, then <b>Create video</b>. Keep this tab visible until the preview is ready. Use <b>Download video</b> for a silent MP4 or WebM, depending on browser support. Long lines and large variable lists are shortened in the video. The standalone simulator stays in your browser. The optional local compiler sends code only to your own launcher.</p>
+  </article>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+// CodeCinema • A small, bounded interpreter for classroom programs.
+// Pipeline: source -> tokens -> syntax tree -> execution snapshots.
+// Source is data. It is never run as JavaScript.
+"use strict";
+const Cinema = (() => {
+  const fail = (line, reason) => { throw new Error("Line " + line + " — " + reason); };
+  const limits = {steps:3000, depth:32, array:24, cells:128, text:12000, output:4096};
+  // The four front ends share a small numeric expression language.
+  // Python indentation becomes block tokens, retaining original line numbers.
+  function tokenize(source,lang) {
+    if(source.length>limits.text) fail(1,"Use up to 12,000 characters.");
+    const py=lang==="py", tokens=[], indents=[0];
+    let line=1;
+    const lex=py ? /[ \t]+|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[a-zA-Z_]\w*|\d+|\/\/=|\/\/|\*\*|==|!=|>=|<=|\+=|-=|\*=|\/=|%=|./g
+      : /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[a-zA-Z_]\w*|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fFlLuU]*|==|!=|>=|<=|\+\+|--|\+=|-=|\*=|\/=|%=|&&|\|\||<<|>>|::|./g;
+    const add=s=>tokens.push({s,line});
+    if(py){
+      let depth=0;
+      for(const row of source.split("\n")){
+        if(row.trim() && !row.trim().startsWith("#")){
+          if(!depth){
+            const spaces=row.match(/^[ \t]*/)[0].replaceAll("\t","        ").length;
+            if(spaces>indents.at(-1)){indents.push(spaces);add("{");}
+            while(spaces<indents.at(-1)){indents.pop();add("}");}
+            if(spaces!==indents.at(-1))fail(line,"Align this line with a previous indentation level.");
+          }
+          for(const [s] of row.matchAll(lex)){
+            if(s.startsWith("#"))break;
+            if(/^\s/.test(s))continue;
+            if(s==="("||s==="[")depth++;
+            if(s===")"||s==="]")depth--;
+            if(depth<0)fail(line,"Unexpected closing bracket.");
+            const aliases={and:"&&",or:"||",not:"!",True:"1",False:"0"};
+            add(Object.hasOwn(aliases,s)?aliases[s]:s);
+          }
+          if(!depth && ![":",";"].includes(tokens.at(-1)?.s))add(";");
+        }
+        line++;
+      }
+      if(depth)fail(line-1,"Close the open bracket.");
+      while(indents.length>1){indents.pop();add("}");}
+    }else for(const [s] of source.matchAll(lex)){
+      if(s.startsWith("#")&&!/^#\s*include\s*<[^>]+>\s*(\/\/.*)?$/.test(s))fail(line,"Only standard #include directives are supported.");
+      if(!/^(?:\s|\/\/|\/\*|#)/.test(s))add(s);
+      line+=(s.match(/\n/g)||[]).length;
+    }
+    add("<end>");return tokens;
+  }
+  const precedence=new Map(Object.entries({
+    "||":1,"&&":2,"==":3,"!=":3,"<":4,">":4,"<=":4,">=":4,
+    "+":5,"-":5,"*":6,"/":6,"%":6,"//":6,"**":8
+  }));
+  function parse(source,lang){
+    const py=lang==="py", java=lang==="java", cpp=lang==="cpp";
+    const tokens=tokenize(source,lang), functions=new Map(), scanners=new Set();
+    let i=0;
+    const token=()=>tokens[i],at=s=>token()?.s===s,accept=s=>at(s)&&!!tokens[i++];
+    function expect(s){if(!accept(s))fail(token().line,"Expected '"+s+"' before '"+token().s+"'.");}
+    function seq(...parts){
+      if(!parts.every((p,k)=>tokens[i+k]?.s===p))return false;
+      i+=parts.length;return true;
+    }
+    function name(){
+      const {s,line}=token();
+      if(!/^[a-zA-Z_]\w*$/.test(s)||/^(void|if|else|for|while|return|break|continue|char|double|float|do|switch|long|short|const|unsigned|sizeof|struct|class)$/.test(s))
+        fail(line,"Expected a name, found '"+s+"'.");
+      i++;return s;
+    }
+    function ref(id,line){
+      let index=null;
+      if(accept("[")){index=expr();expect("]");}
+      return {kind:"ref",id,index,line};
+    }
+    function args(end=")"){
+      const list=[];
+      if(!at(end))do{list.push(expr());}while(accept(",")&&!at(end));
+      expect(end);return list;
+    }
+    const literal=s=>s.startsWith('"')||s.startsWith("'");
+    function string(){
+      const {s,line}=token();
+      if(!literal(s)||s.length<2||s.at(-1)!==s[0])fail(line,"Expected a quoted string.");
+      i++;return s.slice(1,-1).replace(/\\(.)/g,(_,c)=>({n:"\n",r:"\r",t:"\t"}[c]||c));
+    }
+    function expr(min=1){
+      const {line,s}=token();let node;
+      if(!py&&at("(")&&["float","double","int","long"].includes(tokens[i+1]?.s)&&tokens[i+2]?.s===")"){
+        const type=tokens[i+1].s;i+=3;node={kind:"cast",real:["float","double"].includes(type),arg:expr(7),line};
+      }else if(accept("(")){node=expr();expect(")");}
+      else if(["-","+","!"].includes(s)){i++;node={kind:"unary",op:s,arg:expr(py&&s==="!"?3:7),line};}
+      else if(/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?[fFlLuU]*$/.test(s)){
+        if(/^0\d/.test(s))fail(line,"Use decimal integers without leading zeroes.");
+        i++;node={kind:"num",value:Number(s.replace(/[fFlLuU]+$/,"")),real:/[.eEfF]/.test(s),line};
+      }
+      else if(!py&&s.startsWith("'")&&lang==="c")node={kind:"num",value:string().charCodeAt(0),line};
+      else if(literal(s)) node={kind:"string",value:string(),line};
+      else if(py&&accept("["))node={kind:"list",items:args("]"),line};
+      else {
+        if(cpp)seq("std","::");
+        if(java)seq("Math",".");
+        const id=name();
+        if(py&&id==="f"&&literal(token().s)){
+          const fmt=string(),parts=[];
+          for(const part of fmt.split(/(\{[^{}]*\})/g)){
+            if(/^\{[a-zA-Z_]\w*\}$/.test(part))parts.push(ref(part.slice(1,-1),line));
+            else if(/[{}]/.test(part))fail(line,"Use simple variable names inside f-strings.");
+            else parts.push({kind:"string",value:part,line});
+          }
+          node={kind:"formatted",parts,line};
+        }
+        else if(java&&scanners.has(id)&&(seq(".","nextInt","(",")")||seq(".","nextLong","(",")")))node={kind:"input",line};
+        else if(java&&scanners.has(id)&&(seq(".","nextDouble","(",")")||seq(".","nextFloat","(",")")))node={kind:"input",line,real:true};
+        else if(accept("(")){
+          const list=args();
+          node={kind:"call",id,args:list,line};
+        }else{
+          node=ref(id,line);
+          if((java&&seq(".","length"))||(cpp&&seq(".","size","(",")")))node={kind:"call",id:"len",args:[node],line};
+        }
+      }
+      while((precedence.get(token().s)||0)>=min){
+        const op=tokens[i++].s;
+        node={kind:"binary",op,left:node,right:expr(precedence.get(op)+(op==="**"?0:1)),line};
+        if(py&&[3,4].includes(precedence.get(op))&&[3,4].includes(precedence.get(token().s)))fail(line,"Split chained comparisons using and.");
+      }
+      return node;
+    }
+    function simple(){
+      const {line}=token();
+      if(cpp)seq("std","::");
+      if(java&&(accept("Scanner")||seq("java",".","util",".","Scanner"))){
+        const id=name();expect("=");expect("new");seq("java",".","util",".");expect("Scanner");
+        if(!seq("(","System",".","in",")"))fail(line,"Use new Scanner(System.in).");
+        scanners.add(id);return {kind:"empty",line};
+      }
+      if(java&&scanners.has(token().s)&&seq(token().s,".","close","(",")"))return {kind:"empty",line};
+      if(java)accept("final");
+      const vector=cpp&&seq("vector","<","int",">");
+      const decl=token().s;
+      if(!py&&(vector||["signed","unsigned","int","long","short","char","double","float"].includes(decl))){
+        let real=false;
+        if(!vector)while(["signed","unsigned","int","long","short","char","double","float"].includes(token().s)){
+          if(["double","float"].includes(token().s))real=true;
+          i++;
+        }
+        const items=[],front=java&&seq("[","]");
+        do{
+          const id=name();let size=null,init=null;
+          if(front||vector||accept("[")){
+            if(vector&&accept("(")){size=expr();expect(")");init=[];}
+            else{
+              if(!front&&!vector){size=at("]")?"infer":expr();expect("]");}else size="infer";
+              if(accept("=")||cpp&&at("{")){
+                if(java&&accept("new")){
+                  expect("int");expect("[");
+                  if(!at("]")){size=expr();init=[];}
+                  expect("]");
+                }
+                if(!init){expect("{");init=args("}");}
+              }
+            }
+          }else if(accept("="))init=expr();
+          items.push({id,size,init,real});
+        }while(accept(","));
+        return {kind:"declare",items,line};
+      }
+      if(cpp&&accept("cout")){
+        const list=[];
+        while(accept("<<")){
+          seq("std","::");
+          list.push(accept("endl")?{kind:"string",value:"\n",line}:expr());
+        }
+        return {kind:"display",list,sep:"",end:"",line};
+      }
+      if(cpp&&accept("cin")){
+        const list=[];while(accept(">>"))list.push(ref(name(),line));
+        return {kind:"read",list,line};
+      }
+      if(!py&&!java&&accept("scanf")){
+        expect("(");const fmt=string(),list=[];
+        while(accept(",")){expect("&");list.push(ref(name(),line));}
+        const compact=fmt.replace(/\s/g,""),specs=compact.match(/%(?:hh|ll|[hlL])?[diufFeEgGc]/g)||[];
+        if(specs.join("")!==compact||specs.length!==list.length)fail(line,"Match every scanf conversion with an &variable. Try %d, %lld, %f, %lf or %c.");
+        const modes=specs.map(x=>x.endsWith("c")?"char":/[fFeEgG]$/.test(x)?"real":"int");
+        expect(")");return {kind:"read",list,line,modes};
+      }
+      const system=java&&seq("System",".","out",".");
+      if((py&&accept("print"))||(system&&(at("print")||at("println")))){
+        let end=py||at("println")?"\n":"",sep=py?" ":"";
+        if(system)i++;
+        expect("(");const list=[];
+        if(!at(")"))do{
+          if(py&&seq("end","="))end=string();
+          else if(py&&seq("sep","="))sep=string();
+          else list.push(expr());
+        }while(accept(",")&&!at(")"));
+        expect(")");return {kind:"display",line,list,sep,end};
+      }
+      if(!py&&accept("printf")){
+        expect("(");const format=string(),list=[];
+        while(accept(","))list.push(expr());expect(")");
+        return {kind:"print",line,format,args:list};
+      }
+      if(system)fail(line,"Use System.out.print, println or printf.");
+      const prefix=!py&&(at("++")||at("--"))?tokens[i++].s:null;
+      if(!prefix&&tokens[i+1]?.s==="(")return {kind:"discard",arg:expr(),line};
+      const target=ref(name(),line);
+      if(py&&at(",")){
+        const targets=[target],values=[];
+        while(accept(","))targets.push(ref(name(),line));
+        expect("=");do{values.push(expr());}while(accept(","));
+        if(values.length!==targets.length)fail(line,"Match the number of values to the targets.");
+        return {kind:"multi",targets,values,line};
+      }
+      const op=prefix||token().s;
+      if(!["=","+=","-=","*=","/=","%=","//=","++","--"].includes(op))fail(line,"Expected an assignment. Check the language and supported syntax.");
+      if(!prefix)i++;
+      return {kind:"assign",target,op,arg:["++","--"].includes(op)?null:expr(),line};
+    }
+    function suite(){
+      if(py){
+        const header=token().line;expect(":");
+        if(!at("{")&&token().line!==header)fail(header,"Indent the block after the colon.");
+      }
+      return statement();
+    }
+    function statement(){
+      const {line,s}=token();
+      if(accept("{")){
+        const body=[];
+        while(!at("}")){
+          if(at("<end>"))fail(line,"Block is missing a closing brace.");
+          body.push(statement());
+        }
+        i++;return {kind:"block",body,line};
+      }
+      if(accept(";"))return {kind:"empty",line};
+      if(accept("if")||accept("while")||(py&&accept("elif"))){
+        if(!py)expect("(");const cond=expr();if(!py)expect(")");
+        const body=suite(),kind=s==="while"?"while":"if";
+        const other=kind==="while"?null:accept("else")?suite():py&&at("elif")?statement():null;
+        return {kind,cond,body,other,line};
+      }
+      if(accept("for")){
+        if(!py)expect("(");
+        if(py||((java||cpp)&&at("int")&&tokens[i+2]?.s===":")){
+          if(!py)i++;const id=name();expect(py?"in":":");
+          const iterable=expr();if(!py)expect(")");
+          return {kind:"each",id,iterable,body:suite(),line};
+        }
+        const init=at(";")?null:simple();expect(";");
+        const cond=at(";")?{kind:"num",value:1,line}:expr();expect(";");
+        const update=at(")")?null:simple();expect(")");
+        return {kind:s,init,cond,update,body:statement(),line};
+      }
+      let node;
+      if(accept("return"))node={kind:s,line,arg:at(";")?{kind:"num",value:0,line}:expr()};
+      else if(accept("break")||accept("continue"))node={kind:s,line};
+      else if(py&&accept("pass"))node={kind:"empty",line};
+      else node=simple();
+      expect(";");return node;
+    }
+    function register(id,params,body,line,voidFn=false){
+      if(functions.has(id))fail(line,"Duplicate function "+id+".");
+      functions.set(id,{id,params,body,line,voidFn});
+    }
+    if(py){
+      const body=[];
+      while(!at("<end>")){
+        const line=token().line;
+        if(accept("def")){
+          const id=name(),params=[];expect("(");
+          if(!at(")"))do{params.push(name());}while(accept(","));
+          expect(")");const b=suite();register(id,params,b.body||[b],line,true);
+        }else if(seq("if","__name__","==",'"__main__"')||seq("if","__name__","==","'__main__'"))body.push(suite());
+        else body.push(statement());
+      }
+      if(!body.length)fail(1,"Add a statement or call a function after its definition.");
+      register("<module>",[],body,body[0].line,true);
+    }else{
+      let wrapper=false;
+      if(java){
+        while(accept("import")){
+          while(!accept(";")){if(at("<end>"))fail(1,"End the import with ;");i++;}
+        }
+        if(at("public")&&tokens[i+1]?.s==="class")i++;
+        if(accept("class")){name();expect("{");wrapper=true;}
+      }
+      if(cpp)seq("using","namespace","std",";");
+      while(!at("<end>")&&!(wrapper&&at("}"))){
+        const line=token().line;
+        if(java)while(accept("public")||accept("private")||accept("static")||accept("protected")){}
+        const voidFn=accept("void");
+        if(!voidFn&&!accept("int")){
+          if(!(accept("long")||accept("double")||accept("float")||accept("short")))expect("int");
+          accept("long");accept("int");
+        }
+        const id=name(),params=[];expect("(");
+        if(java&&id==="main"&&accept("String")){seq("[","]");name();seq("[","]");}
+        else if(!accept("void")&&!at(")"))do{if(accept("long")){accept("long");accept("int");}else expect("int");if(java)seq("[","]");params.push(name());seq("[","]");}while(accept(","));
+        expect(")");if(!at("{"))fail(line,"Start the function body with '{'.");
+        register(id,params,statement().body,line,voidFn);
+      }
+      if(wrapper)expect("}");
+      if(!at("<end>"))fail(token().line,"Unexpected text after the class.");
+      if(!functions.has("main"))fail(1,java?"Add a static main method.":"Add int main() { ... }.");
+    }
+    return functions;
+  }
+
+  function run(source,lang="c",stdin="") {
+    const functions=parse(source,lang), trace=[], stack=[], py=lang==="py";
+    const inputs=stdin.trim().split(/[\s,]+/).filter(Boolean);
+    let inputPos=0;
+    function nextInput(line,target="",mode="int"){
+      const s=inputs[inputPos++],real=mode==="real",char=mode==="char";
+      if(!s || (char ? s.length!==1 : real ? !/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(s) : !/^[-+]?\d+$/.test(s))){
+        const err=new Error("Waiting for input "+inputPos);
+        throw Object.assign(err,{request:true,line,number:inputPos,target,bad:!!s,
+          wants:char?"one character":real?"a number":"a whole number",hint:output.trimEnd().split("\n").at(-1)?.slice(-160)||""});
+      }
+      return char?s.charCodeAt(0):check(Number(s),line);
+    }
+    let output = "", budget = 180000, current, touches = [], comparisons = [], traceSize = 0;
+    function check(n,line) {
+      if (!Number.isFinite(n) || Math.abs(n)>Number.MAX_SAFE_INTEGER)
+        fail(line,"Use finite numbers within the safe range of ±9,007,199,254,740,991.");
+      return n || 0;
+    }
+    function valueText(v) { return v === null ? "?" : Array.isArray(v) ? "[" + v.map(valueText).join(", ") + "]" : String(v); }
+    function declare(id,value,line) {
+      const scope = current.scopes.at(-1);
+      if (scope.has(id)) fail(line,id + " is already declared in this scope.");
+      current.cells += Array.isArray(value) ? value.length : 1;
+      if (current.cells > limits.cells) fail(line,"Too many live variables in one function.");
+      scope.set(id,value);
+    }
+    function popScope() {
+      for (const v of current.scopes.pop().values()) current.cells -= Array.isArray(v) ? v.length : 1;
+    }
+    // A frame owns copies of every visible array, so rewind is deterministic.
+    function record(line,type,en,hi,change="",result=null) {
+      if (trace.length >= limits.steps) fail(line,"More than 3,000 steps. Check the loop condition or shorten the input.");
+      const vars = Object.create(null);
+      for (const scope of current.scopes) for (const [k,v] of scope) vars[k] = Array.isArray(v) ? v.slice() : v;
+      traceSize += en.length + hi.length + current.label.length + Object.keys(vars).join("").length;
+      if (traceSize > 2400000) fail(line,"Trace too large. Shorten your program.");
+      trace.push({line,type,en,hi,vars,change,result,touches,comparisons,output,
+        calls:stack.map(f=>f.label), fn:current.id});
+      touches = []; comparisons = [];
+    }
+    function locate(node) {
+      const {id,line,index} = node;
+      const scope = current.scopes.slice().reverse().find(s=>s.has(id));
+      if (!scope) fail(line,"Declare '" + id + "' before using it.");
+      const v = scope.get(id);
+      if (Array.isArray(v) !== !!index) fail(line,id + (index ? " is not an array." : " needs an index."));
+      if (!index) return {key:id,get:()=>scope.get(id),set:n=>scope.set(id,n)};
+      let p=check(evaluate(index),line);if(py&&p<0)p+=v.length;const key = id + "[" + p + "]";
+      if (!Number.isInteger(p)||p<0 || p>=v.length) fail(line,key + " is out of bounds. Valid indices are 0 to " + (v.length-1) + ".");
+      touches.push({id,p});
+      return {key,get:()=>v[p],set:n=>v[p]=n};
+    }
+    function read(r,line) {
+      const v = r.get();
+      if (v === null) fail(line,"Give " + r.key + " a value before reading it.");
+      return v;
+    }
+    function isReal(node){
+      if(!node||py)return false;
+      if(node.kind==="ref")return !!current.scopes.slice().reverse().find(s=>s.has(node.id))?.reals?.has(node.id);
+      if(node.kind==="unary")return isReal(node.arg);
+      if(node.kind==="binary"&&precedence.get(node.op)>=5)return isReal(node.left)||isReal(node.right);
+      return !!node.real;
+    }
+    function compute(a,op,b,line,real=false) {
+      if(op==="+"&&lang==="java"&&(typeof a==="string"||typeof b==="string")){
+        const v=String(a)+b;if(v.length>limits.output)fail(line,"String is too long.");return v;
+      }
+      check(a,line);check(b,line);
+      if (["/","//","%"].includes(op) && !b) fail(line,"Cannot divide by zero.");
+      switch(op) {
+        case "+":return check(a+b,line);
+        case "-":return check(a-b,line);
+        case "*":return check(a*b,line);
+        case "/":if(py)fail(line,"Use // for integer division in Python.");return check(real?a/b:Math.trunc(a/b),line);
+        case "//":return check(Math.floor(a/b),line);
+        case "**":return check(a**b,line);
+        case "%":return check(py?(a%b+b)%b:a%b,line);
+        case ">":return +(a>b);
+        case "<":return +(a<b);
+        case ">=":return +(a>=b);
+        case "<=":return +(a<=b);
+        case "==":return +(a===b);
+        case "!=":return +(a!==b);
+        case "&&":return +!!(a&&b);
+        case "||":return +!!(a||b);
+      }
+    }
+    function evaluate(node) {
+      const {kind,line,op} = node;
+      if (--budget < 0) fail(line,"Calculation limit reached.");
+      if (kind==="num") return check(node.value,line);
+      if(kind==="cast"){const n=check(evaluate(node.arg),line);return node.real?n:Math.trunc(n);}
+      if(kind==="formatted")return node.parts.map(x=>valueText(evaluate(x))).join("");
+      if(kind==="input")return nextInput(line,"",node.real?"real":"int");
+      if(kind==="string")return node.value;
+      if(kind==="list"){
+        if(!node.items.length||node.items.length>limits.array)fail(line,"Use 1 to 24 list elements.");
+        return node.items.map(n=>check(evaluate(n),line));
+      }
+      if(kind==="ref"){
+        if(!node.index){
+          const v=current.scopes.slice().reverse().find(s=>s.has(node.id))?.get(node.id);
+          if(Array.isArray(v))return v;
+        }
+        return read(locate(node),line);
+      }
+      if(kind==="call"){
+        const id=node.id;
+        if(py&&id==="input"){
+          if(node.args.length>1||node.args.some(a=>a.kind!=="string"))fail(line,"Use input() with an optional prompt.");
+          if(node.args.length)emit(node.args[0].value,line);
+          return nextInput(line);
+        }
+        if(lang==="cpp"&&id==="swap"&&node.args.length===2&&node.args.every(x=>x.kind==="ref")){
+          const [a,b]=node.args.map(locate),x=read(a,line),y=read(b,line);
+          a.set(y);b.set(x);const pair=a.key+" ↔ "+b.key;
+          record(line,"write","Swap "+pair+".",pair+" swap hua.",a.key);return 0;
+        }
+        const values=node.args.map(evaluate),v=values[0];
+        if(id==="int"&&py&&values.length===1)return check(v,line);
+        if(id==="len"&&Array.isArray(v)&&values.length===1)return v.length;
+        if(id==="sum"&&py&&Array.isArray(v)&&values.length===1)return check(v.reduce((a,b)=>a+b,0),line);
+        if(id==="abs"&&values.length===1)return check(Math.abs(check(v,line)),line);
+        if((id==="min"||id==="max")&&values.length){
+          const vals=Array.isArray(v)&&values.length===1?v:values;return Math[id](...vals.map(x=>check(x,line)));
+        }
+        return invoke(id,values,line);
+      }
+      if (kind==="unary") {
+        const a = check(evaluate(node.arg),line);
+        return check(op==="!" ? +!a : op==="-" ? -a : a,line);
+      }
+      const a = evaluate(node.left);
+      if(py&&op==="*"&&typeof a==="string"){
+        const n=check(evaluate(node.right),line);
+        if(a.length*n>limits.output)fail(line,"Output is too long.");
+        return a?a.repeat(Math.max(0,n)):"";
+      }
+      if (op==="&&" && !a) return 0;
+      if (op==="||" && a) return 1;
+      const b = evaluate(node.right), result = compute(a,op,b,line,op==="/"&&isReal(node));
+      if (precedence.get(op)===3 || precedence.get(op)===4) comparisons.push(a+" "+op+" "+b);
+      return result;
+    }
+    function condition(node) {
+      const v = check(evaluate(node.cond),node.line);
+      const test = comparisons.length===1 && node.cond.kind==="binary" && [3,4].includes(precedence.get(node.cond.op))
+        ? comparisons[0] : String(v);
+      const branch = node.kind==="if";
+      const en = branch ? (v?"Enter the if block.":node.other?"Enter the else block.":"Skip the if block.") : (v?"Run the loop body.":"Exit the loop.");
+      const hi = branch ? (v?"If block chalega.":node.other?"Else block chalega.":"If block skip hoga.") : (v?"Loop ka body chalega.":"Loop yahin rukega.");
+      const message = test + (v?" is true. ":" is false. ");
+      record(node.line,"test",message+en,test+(v?" true hai. ":" false hai. ")+hi,"",!!v);
+      return !!v;
+    }
+    // Width, flags and precision are bounded before allocating the padded text.
+    function formattedPrint(format,args,line){
+      let at=0, result="", pos=0;
+      function take(){
+        if(at>=args.length)fail(line,"printf needs another value for this format.");
+        return args[at++];
+      }
+      while(pos<format.length){
+        const mark=format.indexOf("%",pos);
+        if(mark<0){result+=format.slice(pos);break;}
+        result+=format.slice(pos,mark);
+        const match=/^%([- +0#]*)(\*|\d+)?(?:\.(\*|\d*))?(hh|ll|[hljztL])?([diuoxXfFeEgGsc%n])/.exec(format.slice(mark));
+        if(!match)fail(line,"Unknown print format near "+JSON.stringify(format.slice(mark,mark+8))+". Use %% for a literal percent.");
+        let [whole,flags,width,precision,length,type]=match;
+        pos=mark+whole.length;
+        if(type==="%"){result+="%";continue;}
+        if(type==="n"){
+          if(lang!=="java")fail(line,"Use \\n for a newline in C or C++.");
+          result+="\n";continue;
+        }
+        width=width==="*"?take():Number(width||0);
+        precision=precision==="*"?take():precision===undefined?-1:Number(precision);
+        if(!Number.isInteger(width)||Math.abs(width)>4096||!Number.isInteger(precision)||precision>100)
+          fail(line,"Use a print width up to 4096 and precision up to 100.");
+        if(width<0){flags+="-";width=-width;}
+        let value=take(),prefix="",body="",zero=false;
+        if(type==="s"){
+          body=String(value);
+          if(precision>=0)body=body.slice(0,precision);
+        }else if(type==="c"){
+          body=typeof value==="string"?value.slice(0,1):String.fromCharCode(value&255);
+        }else{
+          if(!Number.isFinite(value))fail(line,"Expected a number for "+whole+".");
+          const floating=/[fFeEgG]/.test(type),unsigned=/[uoxX]/.test(type);
+          zero=flags.includes("0")&&(floating||precision<0);
+          if(!unsigned){
+            if(value<0||Object.is(value,-0))prefix="-";
+            else if(flags.includes("+"))prefix="+";
+            else if(flags.includes(" "))prefix=" ";
+          }
+          if(floating){
+            const n=Math.abs(value),p=precision<0?6:precision;
+            if(/[fF]/.test(type))body=n.toFixed(p);
+            else if(/[eE]/.test(type))body=n.toExponential(p);
+            else{
+              const digits=Math.max(1,p),exp=Number(n.toExponential(digits-1).split("e")[1]);
+              body=exp< -4||exp>=digits?n.toExponential(digits-1):n.toFixed(Math.min(100,digits-1-exp));
+              if(!flags.includes("#"))body=body.replace(/(\.\d*?)0+(?=e|$)/,"$1").replace(/\.(?=e|$)/,"");
+            }
+            body=body.replace(/e([+-])(\d)$/,"e$10$2");
+            if(type===type.toUpperCase())body=body.toUpperCase();
+          }else{
+            if(!Number.isSafeInteger(value))fail(line,"Use an integer for "+whole+".");
+            const radix=type==="o"?8:/[xX]/.test(type)?16:10;
+            const num=unsigned&&value<0?(value>>>0):Math.abs(value);
+            body=(precision===0&&num===0?"":num.toString(radix)).padStart(Math.max(0,precision),"0");
+            if(flags.includes("#")&&num&&radix===16)prefix=type==="X"?"0X":"0x";
+            if(flags.includes("#")&&radix===8&&!body.startsWith("0"))prefix="0";
+            if(type==="X")body=body.toUpperCase();
+          }
+        }
+        const text=prefix+body;
+        result+=flags.includes("-")?text.padEnd(width):zero?prefix+body.padStart(Math.max(0,width-prefix.length),"0"):text.padStart(width);
+        if(result.length>limits.output)fail(line,"Print output is too long.");
+      }
+      if(at!==args.length)fail(line,"Check the number of printf arguments.");
+      return result;
+    }
+    function emit(printed,line){
+      output+=printed;
+      if(output.length>limits.output)fail(line,"Too much output. Shorten the loop.");
+      const msg=JSON.stringify(printed);
+      record(line,"print","Print "+msg+" to the console.",msg+" console mein print hua.");
+    }
+    function storePython(target,value,line){
+      const id=target.id;
+      if(target.index){locate(target).set(check(value,line));return;}
+      if(!Array.isArray(value))check(value,line);
+      const scope=current.scopes[0],old=scope.get(id);
+      if(scope.has(id)){scope.delete(id);current.cells-=Array.isArray(old)?old.length:1;}
+      declare(id,value,line);
+    }
+    function execute(node) {
+      const {kind,line} = node;
+      switch(kind) {
+        case "each":{
+          const it=node.iterable;
+          let start=0,step=1,stop,values;
+          if(py&&it.kind==="call"&&it.id==="range"){
+            const a=it.args.map(n=>check(evaluate(n),line));
+            if(a.length<1||a.length>3)fail(line,"Use range(stop) or range(start, stop, step).");
+            if(a.length===1)stop=a[0];else [start,stop,step=1]=a;
+            if(!step)fail(line,"range step cannot be zero.");
+          }else{
+            values=evaluate(it);
+            if(!Array.isArray(values))fail(line,"Iterate over an array or range.");
+            stop=values.length;
+          }
+          if(!py){current.scopes.push(new Map());declare(node.id,null,line);}
+          let signal;
+          for(let k=start;step>0?k<stop:k>stop;k+=step){
+            const v=check(values?values[k]:k,line);
+            if(values)touches.push({id:it.id,p:k});
+            if(py)storePython({id:node.id},v,line);else current.scopes.at(-1).set(node.id,v);
+            record(line,"write","Next iteration with "+node.id+" = "+v+".","Agla round, "+node.id+" = "+v+".",node.id);
+            signal=execute(node.body);
+            if(signal&&signal.kind!=="continue")break;
+          }
+          if(!py)popScope();
+          if(signal?.kind==="return")return signal;
+          if(signal?.kind!=="break")record(line,"test","Loop complete.","Loop khatam hua.");
+          break;
+        }
+        case "display":{
+          const list=node.list.map(n=>{const v=evaluate(n);if(Array.isArray(v)&&!py)fail(line,"Print one element at a time.");return valueText(v);});
+          emit(list.join(node.sep)+node.end,line);break;
+        }
+        case "read":{
+          for(const [k,t] of node.list.entries()){
+            const r=locate(t),v=nextInput(line,r.key,node.modes?.[k]||(isReal(t)?"real":"int"));r.set(v);
+            record(line,"write","Read "+v+" into "+r.key+".",r.key+" mein "+v+" aaya.",r.key);
+          }
+          break;
+        }
+        case "multi":{
+          const values=node.values.map(evaluate);
+          node.targets.forEach((t,i)=>storePython(t,values[i],line));
+          const msg=node.targets.every(t=>t.index)&&node.targets[0].id===node.targets[1].id?
+            touches.slice(-node.targets.length).map(t=>t.id+"["+t.p+"]").join(", ")+" ← "+values.map(valueText).join(", "):
+            node.targets.map(t=>t.id).join(", ")+" ← "+values.map(valueText).join(", ");
+          record(line,"write",msg,msg,node.targets[0].id);break;
+        }
+        case "block": {
+          if(py){for(const s of node.body){const signal=execute(s);if(signal)return signal;}break;}
+          current.scopes.push(new Map());
+          for (const s of node.body) {
+            const signal = execute(s);
+            if (signal) { popScope(); return signal; }
+          }
+          popScope(); break;
+        }
+        case "declare": {
+          const names = [];
+          for (const {id,size,init,real} of node.items) {
+            const scope=current.scopes.at(-1);
+            if(real)(scope.reals??=new Set()).add(id);
+            let value;
+            if (size) {
+              const n = size==="infer" ? init?.length : evaluate(size);
+              if (!Number.isInteger(n) || n<1 || n>limits.array) fail(line,"Choose an array size from 1 to 24.");
+              if (init && init.length>n) fail(line,"More values than available array slots.");
+              value = Array(n).fill(init ? 0 : null);
+              declare(id,value,line);
+              if (init) init.forEach((x,i)=>value[i]=check(evaluate(x),line));
+              names.push(id+"["+n+"]");
+            } else {
+              declare(id,null,line);
+              value = init ? check(evaluate(init),line) : null;
+              if(!real&&value!==null)value=Math.trunc(value);
+              current.scopes.at(-1).set(id,value);
+              names.push(id+(init?" = "+value:""));
+            }
+          }
+          record(line,"declare","Declare "+names.join(", ")+".",names.join(", ")+" declare hua.",node.items[0].id);
+          break;
+        }
+        case "assign": {
+          if(py&&node.op==="="&&!node.target.index){
+            const id=node.target.id,v=evaluate(node.arg),old=current.scopes[0].get(id);
+            storePython(node.target,v,line);
+            const msg=id+(old===undefined?" = ":"   "+valueText(old)+" → ")+valueText(v);
+            record(line,old===undefined?"declare":"write",msg,msg,id);break;
+          }
+          const r = locate(node.target);
+          const old = node.op==="=" ? r.get() : read(r,line);
+          const b = node.arg ? evaluate(node.arg) : 1;
+          let v = node.op==="=" ? check(b,line) : compute(old,node.op==="//="?"//":node.op[0],b,line,isReal(node.target)||isReal(node.arg));
+          if(!py&&!isReal(node.target))v=Math.trunc(v);
+          r.set(v);
+          const msg = r.key + "   " + valueText(old) + " → " + v;
+          record(line,"write","Update "+msg+".",msg+" ho gaya.",r.key);
+          break;
+        }
+        case "if": if (condition(node)) return execute(node.body); else if (node.other) return execute(node.other); break;
+        case "while": case "for": {
+          if(!py)current.scopes.push(new Map());
+          if (node.init) execute(node.init);
+          while (condition(node)) {
+            const signal = execute(node.body);
+            if (signal?.kind==="return") { if(!py)popScope(); return signal; }
+            if (signal?.kind==="break") break;
+            if (node.update) execute(node.update);
+          }
+          if(!py)popScope(); break;
+        }
+        case "break": case "continue":
+          record(line,kind,kind==="break"?"Leave this loop.":"Skip to the next iteration.",kind==="break"?"Loop se bahar niklo.":"Agli iteration par jao.");
+          return {kind,line};
+        case "print": {
+          emit(formattedPrint(node.format,node.args.map(evaluate),line),line);break;
+        }
+        case "return": {
+          const value = check(evaluate(node.arg),line);
+          record(line,"return",current.id+" returns "+value+".",current.id+" ne "+value+" return kiya.","",value);
+          return {kind,value};
+        }
+        case "discard": evaluate(node.arg); break;
+      }
+    }
+    function invoke(id,args,line) {
+      const fn = functions.get(id);
+      if (!fn) fail(line,"Unknown function '"+id+"'. See Quick guide for supported functions.");
+      if (args.length!==fn.params.length) fail(line,id+" needs "+fn.params.length+" arguments.");
+      if (stack.length>=limits.depth) fail(line,"Call depth exceeded 32. Check the base case.");
+      const caller = current, savedTouches = touches, savedComparisons = comparisons;
+      touches=[]; comparisons=[];
+      current = {id,label:id==="<module>"?"Python":id+"("+args.map(valueText).join(", ")+")",scopes:[new Map()],cells:0};
+      stack.push(current);
+      fn.params.forEach((p,i)=>declare(p,args[i],fn.line));
+      record(fn.line,"call","Enter "+current.label+".",current.label+" shuru hua.");
+      let signal;
+      for (const s of fn.body) {
+        signal = execute(s);
+        if (signal) break;
+      }
+      if (signal && signal.kind!=="return") fail(signal.line,"Use "+signal.kind+" inside a loop.");
+      if (!signal && id!=="main"&&!fn.voidFn) fail(fn.line,"Add a return value in "+id+".");
+      if(!signal){
+        if(fn.voidFn)record(trace.at(-1).line,"return",id==="<module>"?"Program complete.":id+" finished.",id==="<module>"?"Program poora hua.":id+" khatam hua.");
+        else record(fn.line,"return","main returns 0.","main ne 0 return kiya.","",0);
+      }
+      stack.pop(); current=caller; touches=savedTouches; comparisons=savedComparisons;
+      return signal?.value ?? 0;
+    }
+    invoke(py?"<module>":"main",[],1);
+    return trace;
+  }
+  return {run,limits};
+})();
+</script>
+<script>
+// Each example is editable C source. All examples use the same interpreter.
+const examples = [
+  ["Bubble Sort", "Arrays", "Exchange adjacent values until the array is sorted.", 
+'int main() {\n'+
+'    int arr[] = {42, 17, 65, 28, 54, 36, 76};\n'+
+'    int n = 7, temp;\n\n'+
+'    for (int i = 0; i < n - 1; i++) {\n'+
+'        for (int j = 0; j < n - i - 1; j++) {\n'+
+'            if (arr[j] > arr[j + 1]) {\n'+
+'                temp = arr[j];\n'+
+'                arr[j] = arr[j + 1];\n'+
+'                arr[j + 1] = temp;\n'+
+'            }\n'+
+'        }\n'+
+'    }\n'+
+'    for (int k = 0; k < n; k++)\n'+
+'        printf("%d ", arr[k]);\n'+
+'    return 0;\n'+
+'}', "17 28 36 42 54 65 76 "],
+  ["Linear Search", "Arrays", "Check each element until the target is found.",
+'int main() {\n'+
+'    int arr[] = {35, 62, 18, 44, 71, 26};\n'+
+'    int target = 44, found = -1;\n\n'+
+'    for (int i = 0; i < 6; i++) {\n'+
+'        if (arr[i] == target) {\n'+
+'            found = i;\n'+
+'            break;\n'+
+'        }\n'+
+'    }\n'+
+'    printf("Index = %d", found);\n'+
+'    return 0;\n'+
+'}', "Index = 3"],
+  ["Binary Search", "Arrays", "Halve a sorted search range at every comparison.",
+'int main() {\n'+
+'    int arr[] = {8, 16, 21, 35, 44, 50, 62};\n'+
+'    int low = 0, high = 6, target = 44;\n'+
+'    int mid, found = -1;\n\n'+
+'    while (low <= high) {\n'+
+'        mid = (low + high) / 2;\n'+
+'        if (arr[mid] == target) {\n'+
+'            found = mid;\n'+
+'            break;\n'+
+'        }\n'+
+'        if (arr[mid] < target) low = mid + 1;\n'+
+'        else high = mid - 1;\n'+
+'    }\n'+
+'    printf("Index = %d", found);\n'+
+'    return 0;\n'+
+'}', "Index = 4"],
+  ["Reverse an Array", "Arrays", "Swap values from opposite ends toward the middle.",
+'int main() {\n'+
+'    int arr[] = {21, 43, 55, 17, 62, 34};\n'+
+'    int left = 0, right = 5, temp;\n\n'+
+'    while (left < right) {\n'+
+'        temp = arr[left];\n'+
+'        arr[left] = arr[right];\n'+
+'        arr[right] = temp;\n'+
+'        left++;\n'+
+'        right--;\n'+
+'    }\n'+
+'    for (int i = 0; i < 6; i++)\n'+
+'        printf("%d ", arr[i]);\n'+
+'    return 0;\n'+
+'}',"34 62 17 55 43 21 "],
+  ["Find Maximum", "Arrays", "Track the largest value seen so far.",
+'int main() {\n'+
+'    int arr[] = {14, 29, 10, 57, 33, 42};\n'+
+'    int largest = arr[0];\n\n'+
+'    for (int i = 1; i < 6; i++) {\n'+
+'        if (arr[i] > largest)\n'+
+'            largest = arr[i];\n'+
+'    }\n'+
+'    printf("Maximum = %d", largest);\n'+
+'    return 0;\n'+
+'}',"Maximum = 57"],
+  ["Fibonacci Series", "Loops", "Build the next number from the previous two.",
+'int main() {\n'+
+'    int a = 0, b = 1, next;\n'+
+'    int count = 9;\n\n'+
+'    for (int i = 0; i < count; i++) {\n'+
+'        printf("%d ", a);\n'+
+'        next = a + b;\n'+
+'        a = b;\n'+
+'        b = next;\n'+
+'    }\n'+
+'    return 0;\n'+
+'}',"0 1 1 2 3 5 8 13 21 "],
+  ["Sum of Digits", "Loops", "Extract the last digit with the remainder operator.",
+'int main() {\n'+
+'    int n = 4628, sum = 0, digit;\n\n'+
+'    while (n > 0) {\n'+
+'        digit = n % 10;\n'+
+'        sum += digit;\n'+
+'        n = n / 10;\n'+
+'    }\n'+
+'    printf("Sum = %d", sum);\n'+
+'    return 0;\n'+
+'}',"Sum = 20"],
+  ["Even or Odd", "Conditions", "Select a branch using an integer remainder.",
+'int main() {\n'+
+'    int number = 27;\n\n'+
+'    if (number % 2 == 0) {\n'+
+'        printf("%d is even", number);\n'+
+'    } else {\n'+
+'        printf("%d is odd", number);\n'+
+'    }\n'+
+'    return 0;\n'+
+'}',"27 is odd"],
+  ["Recursive Factorial", "Recursion", "Watch calls stack up, then return in reverse order.",
+'int factorial(int n) {\n'+
+'    if (n <= 1)\n'+
+'        return 1;\n'+
+'    return n * factorial(n - 1);\n'+
+'}\n\n'+
+'int main() {\n'+
+'    int number = 5;\n'+
+'    int result = factorial(number);\n'+
+'    printf("%d! = %d", number, result);\n'+
+'    return 0;\n'+
+'}',"5! = 120"],
+  ["Euclidean GCD", "Recursion", "Reduce a pair of numbers until the remainder is zero.",
+'int gcd(int a, int b) {\n'+
+'    if (b == 0) return a;\n'+
+'    return gcd(b, a % b);\n'+
+'}\n\n'+
+'int main() {\n'+
+'    int x = 48, y = 18;\n'+
+'    int answer = gcd(x, y);\n'+
+'    printf("GCD = %d", answer);\n'+
+'    return 0;\n'+
+'}',"GCD = 6"]
+];
+</script>
+<script>
+/* mp4-muxer and webm-muxer
+MIT License
+
+Copyright (c) 2023 Vanilagy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License
+
+Copyright (c) 2022 Vanilagy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+var Containers=(()=>{var Kt=Object.defineProperty;var Vs=Object.getOwnPropertyDescriptor;var Ps=Object.getOwnPropertyNames;var $s=Object.prototype.hasOwnProperty;var Xt=(e,t)=>{for(var i in t)Kt(e,i,{get:t[i],enumerable:!0})},Hs=(e,t,i,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of Ps(t))!$s.call(e,n)&&n!==i&&Kt(e,n,{get:()=>t[n],enumerable:!(r=Vs(t,n))||r.enumerable});return e};var js=e=>Hs(Kt({},"__esModule",{value:!0}),e);var ma={};Xt(ma,{mp4:()=>gi,webm:()=>Xi});var gi={};Xt(gi,{ArrayBufferTarget:()=>ts,FileSystemWritableFileStreamTarget:()=>is,Muxer:()=>Yr,StreamTarget:()=>oi});var ai=(e,t,i)=>{if(!t.has(e))throw TypeError("Cannot "+i)},a=(e,t,i)=>(ai(e,t,"read from private field"),i?i.call(e):t.get(e)),v=(e,t,i)=>{if(t.has(e))throw TypeError("Cannot add the same private member more than once");t instanceof WeakSet?t.add(e):t.set(e,i)},A=(e,t,i,r)=>(ai(e,t,"write to private field"),r?r.call(e,i):t.set(e,i),i),qs=(e,t,i,r)=>({set _(n){A(e,t,n,i)},get _(){return a(e,t,r)}}),y=(e,t,i)=>(ai(e,t,"access private method"),i),b=new Uint8Array(8),V=new DataView(b.buffer),M=e=>[(e%256+256)%256],C=e=>(V.setUint16(0,e,!1),[b[0],b[1]]),Ks=e=>(V.setInt16(0,e,!1),[b[0],b[1]]),Zi=e=>(V.setUint32(0,e,!1),[b[1],b[2],b[3]]),f=e=>(V.setUint32(0,e,!1),[b[0],b[1],b[2],b[3]]),Xs=e=>(V.setInt32(0,e,!1),[b[0],b[1],b[2],b[3]]),he=e=>(V.setUint32(0,Math.floor(e/2**32),!1),V.setUint32(4,e,!1),[b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7]]),ni=e=>(V.setInt16(0,2**8*e,!1),[b[0],b[1]]),N=e=>(V.setInt32(0,2**16*e,!1),[b[0],b[1],b[2],b[3]]),Gt=e=>(V.setInt32(0,2**30*e,!1),[b[0],b[1],b[2],b[3]]),D=(e,t=!1)=>{let i=Array(e.length).fill(null).map((r,n)=>e.charCodeAt(n));return t&&i.push(0),i},bt=e=>e&&e[e.length-1],hi=e=>{let t;for(let i of e)(!t||i.presentationTimestamp>t.presentationTimestamp)&&(t=i);return t},R=(e,t,i=!0)=>{let r=e*t;return i?Math.round(r):r},Yi=e=>{let t=e*(Math.PI/180),i=Math.cos(t),r=Math.sin(t);return[i,r,0,-r,i,0,0,0,1]},Qi=Yi(0),Ji=e=>[N(e[0]),N(e[1]),Gt(e[2]),N(e[3]),N(e[4]),Gt(e[5]),N(e[6]),N(e[7]),Gt(e[8])],Re=e=>!e||typeof e!="object"?e:Array.isArray(e)?e.map(Re):Object.fromEntries(Object.entries(e).map(([t,i])=>[t,Re(i)])),ve=e=>e>=0&&e<2**32,E=(e,t,i)=>({type:e,contents:t&&new Uint8Array(t.flat(10)),children:i}),k=(e,t,i,r,n)=>E(e,[M(t),Zi(i),r??[]],n),Gs=e=>{let t=512;return e.fragmented?E("ftyp",[D("iso5"),f(t),D("iso5"),D("iso6"),D("mp41")]):E("ftyp",[D("isom"),f(t),D("isom"),e.holdsAvc?D("avc1"):[],D("mp41")])},Zt=e=>({type:"mdat",largeSize:e}),Zs=e=>({type:"free",size:e}),pt=(e,t,i=!1)=>E("moov",null,[Ys(t,e),...e.map(r=>Qs(r,t)),i?Ar(e):null]),Ys=(e,t)=>{let i=R(Math.max(0,...t.filter(l=>l.samples.length>0).map(l=>{let d=hi(l.samples);return d.presentationTimestamp+d.duration})),Jt),r=Math.max(...t.map(l=>l.id))+1,n=!ve(e)||!ve(i),h=n?he:f;return k("mvhd",+n,0,[h(e),h(e),f(Jt),h(i),N(1),ni(1),Array(10).fill(0),Ji(Qi),Array(24).fill(0),f(r)])},Qs=(e,t)=>E("trak",null,[Js(e,t),er(e,t)]),Js=(e,t)=>{let i=hi(e.samples),r=R(i?i.presentationTimestamp+i.duration:0,Jt),n=!ve(t)||!ve(r),h=n?he:f,l;return e.info.type==="video"?l=typeof e.info.rotation=="number"?Yi(e.info.rotation):e.info.rotation:l=Qi,k("tkhd",+n,3,[h(t),h(t),f(e.id),f(0),h(r),Array(8).fill(0),C(0),C(0),ni(e.info.type==="audio"?1:0),C(0),Ji(l),N(e.info.type==="video"?e.info.width:0),N(e.info.type==="video"?e.info.height:0)])},er=(e,t)=>E("mdia",null,[tr(e,t),ir(e.info.type==="video"?"vide":"soun"),sr(e)]),tr=(e,t)=>{let i=hi(e.samples),r=R(i?i.presentationTimestamp+i.duration:0,e.timescale),n=!ve(t)||!ve(r),h=n?he:f;return k("mdhd",+n,0,[h(t),h(t),f(e.timescale),h(r),C(21956),C(0)])},ir=e=>k("hdlr",0,0,[D("mhlr"),D(e),f(0),f(0),f(0),D("mp4-muxer-hdlr",!0)]),sr=e=>E("minf",null,[e.info.type==="video"?rr():ar(),nr(),lr(e)]),rr=()=>k("vmhd",0,1,[C(0),C(0),C(0),C(0)]),ar=()=>k("smhd",0,0,[C(0),C(0)]),nr=()=>E("dinf",null,[hr()]),hr=()=>k("dref",0,0,[f(1)],[or()]),or=()=>k("url ",0,1),lr=e=>{let t=e.compositionTimeOffsetTable.length>1||e.compositionTimeOffsetTable.some(i=>i.sampleCompositionTimeOffset!==0);return E("stbl",null,[dr(e),Sr(e),kr(e),_r(e),Er(e),Mr(e),t?Wr(e):null])},dr=e=>k("stsd",0,0,[f(1)],[e.info.type==="video"?fr(Nr[e.info.codec],e):br(Vr[e.info.codec],e)]),fr=(e,t)=>E(e,[Array(6).fill(0),C(1),C(0),C(0),Array(12).fill(0),C(t.info.width),C(t.info.height),f(4718592),f(4718592),f(0),C(1),Array(32).fill(0),C(24),Ks(65535)],[Rr[t.info.codec](t),t.info.decoderConfig.colorSpace?pr(t):null]),ur={bt709:1,bt470bg:5,smpte170m:6},mr={bt709:1,smpte170m:6,"iec61966-2-1":13},cr={rgb:0,bt709:1,bt470bg:5,smpte170m:6},pr=e=>E("colr",[D("nclx"),C(ur[e.info.decoderConfig.colorSpace.primaries]),C(mr[e.info.decoderConfig.colorSpace.transfer]),C(cr[e.info.decoderConfig.colorSpace.matrix]),M((e.info.decoderConfig.colorSpace.fullRange?1:0)<<7)]),wr=e=>e.info.decoderConfig&&E("avcC",[...new Uint8Array(e.info.decoderConfig.description)]),gr=e=>e.info.decoderConfig&&E("hvcC",[...new Uint8Array(e.info.decoderConfig.description)]),vr=e=>{if(!e.info.decoderConfig)return null;let t=e.info.decoderConfig;if(!t.colorSpace)throw new Error("'colorSpace' is required in the decoder config for VP9.");let i=t.codec.split("."),r=Number(i[1]),n=Number(i[2]),d=(Number(i[3])<<4)+(0<<1)+Number(t.colorSpace.fullRange);return k("vpcC",1,0,[M(r),M(n),M(d),M(2),M(2),M(2),C(0)])},yr=()=>{let i=(1<<7)+1;return E("av1C",[i,0,0,0])},br=(e,t)=>E(e,[Array(6).fill(0),C(1),C(0),C(0),f(0),C(t.info.numberOfChannels),C(16),C(0),C(0),N(t.info.sampleRate)],[Pr[t.info.codec](t)]),Tr=e=>{let t=new Uint8Array(e.info.decoderConfig.description);return k("esds",0,0,[f(58753152),M(32+t.byteLength),C(1),M(0),f(75530368),M(18+t.byteLength),M(64),M(21),Zi(0),f(130071),f(130071),f(92307584),M(t.byteLength),...t,f(109084800),M(1),M(2)])},Cr=e=>{let t=3840,i=0,r=e.info.decoderConfig?.description;if(r){if(r.byteLength<18)throw new TypeError("Invalid decoder description provided for Opus; must be at least 18 bytes long.");let n=ArrayBuffer.isView(r)?new DataView(r.buffer,r.byteOffset,r.byteLength):new DataView(r);t=n.getUint16(10,!0),i=n.getInt16(14,!0)}return E("dOps",[M(0),M(e.info.numberOfChannels),C(t),f(e.info.sampleRate),ni(i),M(0)])},Sr=e=>k("stts",0,0,[f(e.timeToSampleTable.length),e.timeToSampleTable.map(t=>[f(t.sampleCount),f(t.sampleDelta)])]),kr=e=>{if(e.samples.every(i=>i.type==="key"))return null;let t=[...e.samples.entries()].filter(([,i])=>i.type==="key");return k("stss",0,0,[f(t.length),t.map(([i])=>f(i+1))])},_r=e=>k("stsc",0,0,[f(e.compactlyCodedChunkTable.length),e.compactlyCodedChunkTable.map(t=>[f(t.firstChunk),f(t.samplesPerChunk),f(1)])]),Er=e=>k("stsz",0,0,[f(0),f(e.samples.length),e.samples.map(t=>f(t.size))]),Mr=e=>e.finalizedChunks.length>0&&bt(e.finalizedChunks).offset>=2**32?k("co64",0,0,[f(e.finalizedChunks.length),e.finalizedChunks.map(t=>he(t.offset))]):k("stco",0,0,[f(e.finalizedChunks.length),e.finalizedChunks.map(t=>f(t.offset))]),Wr=e=>k("ctts",0,0,[f(e.compositionTimeOffsetTable.length),e.compositionTimeOffsetTable.map(t=>[f(t.sampleCount),f(t.sampleCompositionTimeOffset)])]),Ar=e=>E("mvex",null,e.map(zr)),zr=e=>k("trex",0,0,[f(e.id),f(1),f(0),f(0),f(0)]),Gi=(e,t)=>E("moof",null,[Ir(e),...t.map(Br)]),Ir=e=>k("mfhd",0,0,[f(e)]),es=e=>{let t=0,i=0,r=0,n=0,h=e.type==="delta";return i|=+h,h?t|=1:t|=2,t<<24|i<<16|r<<8|n},Br=e=>E("traf",null,[Ur(e),Dr(e),Or(e)]),Ur=e=>{let t=0;t|=8,t|=16,t|=32,t|=131072;let i=e.currentChunk.samples[1]??e.currentChunk.samples[0],r={duration:i.timescaleUnitsToNextSample,size:i.size,flags:es(i)};return k("tfhd",0,t,[f(e.id),f(r.duration),f(r.size),f(r.flags)])},Dr=e=>k("tfdt",1,0,[he(R(e.currentChunk.startTimestamp,e.timescale))]),Or=e=>{let t=e.currentChunk.samples.map(O=>O.timescaleUnitsToNextSample),i=e.currentChunk.samples.map(O=>O.size),r=e.currentChunk.samples.map(es),n=e.currentChunk.samples.map(O=>R(O.presentationTimestamp-O.decodeTimestamp,e.timescale)),h=new Set(t),l=new Set(i),d=new Set(r),S=new Set(n),_=d.size===2&&r[0]!==r[1],F=h.size>1,q=l.size>1,Fe=!_&&d.size>1,ct=S.size>1||[...S].some(O=>O!==0),L=0;return L|=1,L|=4*+_,L|=256*+F,L|=512*+q,L|=1024*+Fe,L|=2048*+ct,k("trun",1,L,[f(e.currentChunk.samples.length),f(e.currentChunk.offset-e.currentChunk.moofOffset||0),_?f(r[0]):[],e.currentChunk.samples.map((O,Le)=>[F?f(t[Le]):[],q?f(i[Le]):[],Fe?f(r[Le]):[],ct?Xs(n[Le]):[]])])},Fr=e=>E("mfra",null,[...e.map(Lr),xr()]),Lr=(e,t)=>k("tfra",1,0,[f(e.id),f(63),f(e.finalizedChunks.length),e.finalizedChunks.map(r=>[he(R(r.startTimestamp,e.timescale)),he(r.moofOffset),f(t+1),f(1),f(1)])]),xr=()=>k("mfro",0,0,[f(0)]),Nr={avc:"avc1",hevc:"hvc1",vp9:"vp09",av1:"av01"},Rr={avc:wr,hevc:gr,vp9:vr,av1:yr},Vr={aac:"mp4a",opus:"Opus"},Pr={aac:Tr,opus:Cr};var Et=class{},ts=class extends Et{constructor(){super(...arguments),this.buffer=null}},oi=class extends Et{constructor(e){if(super(),this.options=e,typeof e!="object")throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");if(e.onData){if(typeof e.onData!="function")throw new TypeError("options.onData, when provided, must be a function.");if(e.onData.length<2)throw new TypeError("options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs.")}if(e.chunked!==void 0&&typeof e.chunked!="boolean")throw new TypeError("options.chunked, when provided, must be a boolean.");if(e.chunkSize!==void 0&&(!Number.isInteger(e.chunkSize)||e.chunkSize<1024))throw new TypeError("options.chunkSize, when provided, must be an integer and not smaller than 1024.")}},is=class extends Et{constructor(e,t){if(super(),this.stream=e,this.options=t,!(e instanceof FileSystemWritableFileStream))throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");if(t!==void 0&&typeof t!="object")throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");if(t&&t.chunkSize!==void 0&&(!Number.isInteger(t.chunkSize)||t.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer")}},ie,pe,ss=class{constructor(){this.pos=0,v(this,ie,new Uint8Array(8)),v(this,pe,new DataView(a(this,ie).buffer)),this.offsets=new WeakMap}seek(e){this.pos=e}writeU32(e){a(this,pe).setUint32(0,e,!1),this.write(a(this,ie).subarray(0,4))}writeU64(e){a(this,pe).setUint32(0,Math.floor(e/2**32),!1),a(this,pe).setUint32(4,e,!1),this.write(a(this,ie).subarray(0,8))}writeAscii(e){for(let t=0;t<e.length;t++)a(this,pe).setUint8(t%8,e.charCodeAt(t)),t%8===7&&this.write(a(this,ie));e.length%8!==0&&this.write(a(this,ie).subarray(0,e.length%8))}writeBox(e){if(this.offsets.set(e,this.pos),e.contents&&!e.children)this.writeBoxHeader(e,e.size??e.contents.byteLength+8),this.write(e.contents);else{let t=this.pos;if(this.writeBoxHeader(e,0),e.contents&&this.write(e.contents),e.children)for(let n of e.children)n&&this.writeBox(n);let i=this.pos,r=e.size??i-t;this.seek(t),this.writeBoxHeader(e,r),this.seek(i)}}writeBoxHeader(e,t){this.writeU32(e.largeSize?1:t),this.writeAscii(e.type),e.largeSize&&this.writeU64(t)}measureBoxHeader(e){return 8+(e.largeSize?8:0)}patchBox(e){let t=this.pos;this.seek(this.offsets.get(e)),this.writeBox(e),this.seek(t)}measureBox(e){if(e.contents&&!e.children)return this.measureBoxHeader(e)+e.contents.byteLength;{let t=this.measureBoxHeader(e);if(e.contents&&(t+=e.contents.byteLength),e.children)for(let i of e.children)i&&(t+=this.measureBox(i));return t}}};ie=new WeakMap;pe=new WeakMap;var wt,ne,je,xe,gt,Yt,$r=class extends ss{constructor(e){super(),v(this,gt),v(this,wt,void 0),v(this,ne,new ArrayBuffer(2**16)),v(this,je,new Uint8Array(a(this,ne))),v(this,xe,0),A(this,wt,e)}write(e){y(this,gt,Yt).call(this,this.pos+e.byteLength),a(this,je).set(e,this.pos),this.pos+=e.byteLength,A(this,xe,Math.max(a(this,xe),this.pos))}finalize(){y(this,gt,Yt).call(this,this.pos),a(this,wt).buffer=a(this,ne).slice(0,Math.max(a(this,xe),this.pos))}};wt=new WeakMap;ne=new WeakMap;je=new WeakMap;xe=new WeakMap;gt=new WeakSet;Yt=function(e){let t=a(this,ne).byteLength;for(;t<e;)t*=2;if(t===a(this,ne).byteLength)return;let i=new ArrayBuffer(t),r=new Uint8Array(i);r.set(a(this,je),0),A(this,ne,i),A(this,je,r)};var Hr=2**24,jr=2,Ve,se,Ne,X,B,Tt,Qt,li,rs,di,as,Pe,Ct,fi=class extends ss{constructor(e){super(),v(this,Tt),v(this,li),v(this,di),v(this,Pe),v(this,Ve,void 0),v(this,se,[]),v(this,Ne,void 0),v(this,X,void 0),v(this,B,[]),A(this,Ve,e),A(this,Ne,e.options?.chunked??!1),A(this,X,e.options?.chunkSize??Hr)}write(e){a(this,se).push({data:e.slice(),start:this.pos}),this.pos+=e.byteLength}flush(){if(a(this,se).length===0)return;let e=[],t=[...a(this,se)].sort((i,r)=>i.start-r.start);e.push({start:t[0].start,size:t[0].data.byteLength});for(let i=1;i<t.length;i++){let r=e[e.length-1],n=t[i];n.start<=r.start+r.size?r.size=Math.max(r.size,n.start+n.data.byteLength-r.start):e.push({start:n.start,size:n.data.byteLength})}for(let i of e){i.data=new Uint8Array(i.size);for(let r of a(this,se))i.start<=r.start&&r.start<i.start+i.size&&i.data.set(r.data,r.start-i.start);a(this,Ne)?(y(this,Tt,Qt).call(this,i.data,i.start),y(this,Pe,Ct).call(this)):a(this,Ve).options.onData?.(i.data,i.start)}a(this,se).length=0}finalize(){a(this,Ne)&&y(this,Pe,Ct).call(this,!0)}};Ve=new WeakMap;se=new WeakMap;Ne=new WeakMap;X=new WeakMap;B=new WeakMap;Tt=new WeakSet;Qt=function(e,t){let i=a(this,B).findIndex(d=>d.start<=t&&t<d.start+a(this,X));i===-1&&(i=y(this,di,as).call(this,t));let r=a(this,B)[i],n=t-r.start,h=e.subarray(0,Math.min(a(this,X)-n,e.byteLength));r.data.set(h,n);let l={start:n,end:n+h.byteLength};if(y(this,li,rs).call(this,r,l),r.written[0].start===0&&r.written[0].end===a(this,X)&&(r.shouldFlush=!0),a(this,B).length>jr){for(let d=0;d<a(this,B).length-1;d++)a(this,B)[d].shouldFlush=!0;y(this,Pe,Ct).call(this)}h.byteLength<e.byteLength&&y(this,Tt,Qt).call(this,e.subarray(h.byteLength),t+h.byteLength)};li=new WeakSet;rs=function(e,t){let i=0,r=e.written.length-1,n=-1;for(;i<=r;){let h=Math.floor(i+(r-i+1)/2);e.written[h].start<=t.start?(i=h+1,n=h):r=h-1}for(e.written.splice(n+1,0,t),(n===-1||e.written[n].end<t.start)&&n++;n<e.written.length-1&&e.written[n].end>=e.written[n+1].start;)e.written[n].end=Math.max(e.written[n].end,e.written[n+1].end),e.written.splice(n+1,1)};di=new WeakSet;as=function(e){let i={start:Math.floor(e/a(this,X))*a(this,X),data:new Uint8Array(a(this,X)),written:[],shouldFlush:!1};return a(this,B).push(i),a(this,B).sort((r,n)=>r.start-n.start),a(this,B).indexOf(i)};Pe=new WeakSet;Ct=function(e=!1){for(let t=0;t<a(this,B).length;t++){let i=a(this,B)[t];if(!(!i.shouldFlush&&!e)){for(let r of i.written)a(this,Ve).options.onData?.(i.data.subarray(r.start,r.end),i.start+r.start);a(this,B).splice(t--,1)}}};var qr=class extends fi{constructor(e){super(new oi({onData:(t,i)=>e.stream.write({type:"write",data:t,position:i}),chunked:!0,chunkSize:e.options?.chunkSize}))}},Jt=1e3,Kr=["avc","hevc","vp9","av1"],Xr=["aac","opus"],Gr=2082844800,Zr=["strict","offset","cross-track-offset"],c,g,St,I,z,W,we,ge,ui,re,ae,$e,ei,ns,ti,hs,mi,os,ii,ls,ci,ds,vt,si,x,K,pi,fs,He,kt,_t,wi,ye,qe,yt,ri,Yr=class{constructor(e){if(v(this,ei),v(this,ti),v(this,mi),v(this,ii),v(this,ci),v(this,vt),v(this,x),v(this,pi),v(this,He),v(this,_t),v(this,ye),v(this,yt),v(this,c,void 0),v(this,g,void 0),v(this,St,void 0),v(this,I,void 0),v(this,z,null),v(this,W,null),v(this,we,Math.floor(Date.now()/1e3)+Gr),v(this,ge,[]),v(this,ui,1),v(this,re,[]),v(this,ae,[]),v(this,$e,!1),y(this,ei,ns).call(this,e),e.video=Re(e.video),e.audio=Re(e.audio),e.fastStart=Re(e.fastStart),this.target=e.target,A(this,c,{firstTimestampBehavior:"strict",...e}),e.target instanceof ts)A(this,g,new $r(e.target));else if(e.target instanceof oi)A(this,g,new fi(e.target));else if(e.target instanceof is)A(this,g,new qr(e.target));else throw new Error(`Invalid target: ${e.target}`);y(this,ii,ls).call(this),y(this,ti,hs).call(this)}addVideoChunk(e,t,i,r){if(!(e instanceof EncodedVideoChunk))throw new TypeError("addVideoChunk's first argument (sample) must be of type EncodedVideoChunk.");if(t&&typeof t!="object")throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");if(i!==void 0&&(!Number.isFinite(i)||i<0))throw new TypeError("addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number.");if(r!==void 0&&!Number.isFinite(r))throw new TypeError("addVideoChunk's fourth argument (compositionTimeOffset), when provided, must be a real number.");let n=new Uint8Array(e.byteLength);e.copyTo(n),this.addVideoChunkRaw(n,e.type,i??e.timestamp,e.duration,t,r)}addVideoChunkRaw(e,t,i,r,n,h){if(!(e instanceof Uint8Array))throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");if(t!=="key"&&t!=="delta")throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(r)||r<0)throw new TypeError("addVideoChunkRaw's fourth argument (duration) must be a non-negative real number.");if(n&&typeof n!="object")throw new TypeError("addVideoChunkRaw's fifth argument (meta), when provided, must be an object.");if(h!==void 0&&!Number.isFinite(h))throw new TypeError("addVideoChunkRaw's sixth argument (compositionTimeOffset), when provided, must be a real number.");if(y(this,yt,ri).call(this),!a(this,c).video)throw new Error("No video track declared.");if(typeof a(this,c).fastStart=="object"&&a(this,z).samples.length===a(this,c).fastStart.expectedVideoChunks)throw new Error(`Cannot add more video chunks than specified in 'fastStart' (${a(this,c).fastStart.expectedVideoChunks}).`);let l=y(this,vt,si).call(this,a(this,z),e,t,i,r,n,h);if(a(this,c).fastStart==="fragmented"&&a(this,W)){for(;a(this,ae).length>0&&a(this,ae)[0].decodeTimestamp<=l.decodeTimestamp;){let d=a(this,ae).shift();y(this,x,K).call(this,a(this,W),d)}l.decodeTimestamp<=a(this,W).lastDecodeTimestamp?y(this,x,K).call(this,a(this,z),l):a(this,re).push(l)}else y(this,x,K).call(this,a(this,z),l)}addAudioChunk(e,t,i){if(!(e instanceof EncodedAudioChunk))throw new TypeError("addAudioChunk's first argument (sample) must be of type EncodedAudioChunk.");if(t&&typeof t!="object")throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");if(i!==void 0&&(!Number.isFinite(i)||i<0))throw new TypeError("addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number.");let r=new Uint8Array(e.byteLength);e.copyTo(r),this.addAudioChunkRaw(r,e.type,i??e.timestamp,e.duration,t)}addAudioChunkRaw(e,t,i,r,n){if(!(e instanceof Uint8Array))throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");if(t!=="key"&&t!=="delta")throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(r)||r<0)throw new TypeError("addAudioChunkRaw's fourth argument (duration) must be a non-negative real number.");if(n&&typeof n!="object")throw new TypeError("addAudioChunkRaw's fifth argument (meta), when provided, must be an object.");if(y(this,yt,ri).call(this),!a(this,c).audio)throw new Error("No audio track declared.");if(typeof a(this,c).fastStart=="object"&&a(this,W).samples.length===a(this,c).fastStart.expectedAudioChunks)throw new Error(`Cannot add more audio chunks than specified in 'fastStart' (${a(this,c).fastStart.expectedAudioChunks}).`);let h=y(this,vt,si).call(this,a(this,W),e,t,i,r,n);if(a(this,c).fastStart==="fragmented"&&a(this,z)){for(;a(this,re).length>0&&a(this,re)[0].decodeTimestamp<=h.decodeTimestamp;){let l=a(this,re).shift();y(this,x,K).call(this,a(this,z),l)}h.decodeTimestamp<=a(this,z).lastDecodeTimestamp?y(this,x,K).call(this,a(this,W),h):a(this,ae).push(h)}else y(this,x,K).call(this,a(this,W),h)}finalize(){if(a(this,$e))throw new Error("Cannot finalize a muxer more than once.");if(a(this,c).fastStart==="fragmented"){for(let t of a(this,re))y(this,x,K).call(this,a(this,z),t);for(let t of a(this,ae))y(this,x,K).call(this,a(this,W),t);y(this,_t,wi).call(this,!1)}else a(this,z)&&y(this,He,kt).call(this,a(this,z)),a(this,W)&&y(this,He,kt).call(this,a(this,W));let e=[a(this,z),a(this,W)].filter(Boolean);if(a(this,c).fastStart==="in-memory"){let t;for(let r=0;r<2;r++){let n=pt(e,a(this,we)),h=a(this,g).measureBox(n);t=a(this,g).measureBox(a(this,I));let l=a(this,g).pos+h+t;for(let d of a(this,ge)){d.offset=l;for(let{data:S}of d.samples)l+=S.byteLength,t+=S.byteLength}if(l<2**32)break;t>=2**32&&(a(this,I).largeSize=!0)}let i=pt(e,a(this,we));a(this,g).writeBox(i),a(this,I).size=t,a(this,g).writeBox(a(this,I));for(let r of a(this,ge))for(let n of r.samples)a(this,g).write(n.data),n.data=null}else if(a(this,c).fastStart==="fragmented"){let t=a(this,g).pos,i=Fr(e);a(this,g).writeBox(i);let r=a(this,g).pos-t;a(this,g).seek(a(this,g).pos-4),a(this,g).writeU32(r)}else{let t=a(this,g).offsets.get(a(this,I)),i=a(this,g).pos-t;a(this,I).size=i,a(this,I).largeSize=i>=2**32,a(this,g).patchBox(a(this,I));let r=pt(e,a(this,we));if(typeof a(this,c).fastStart=="object"){a(this,g).seek(a(this,St)),a(this,g).writeBox(r);let n=t-a(this,g).pos;a(this,g).writeBox(Zs(n))}else a(this,g).writeBox(r)}y(this,ye,qe).call(this),a(this,g).finalize(),A(this,$e,!0)}};c=new WeakMap;g=new WeakMap;St=new WeakMap;I=new WeakMap;z=new WeakMap;W=new WeakMap;we=new WeakMap;ge=new WeakMap;ui=new WeakMap;re=new WeakMap;ae=new WeakMap;$e=new WeakMap;ei=new WeakSet;ns=function(e){if(typeof e!="object")throw new TypeError("The muxer requires an options object to be passed to its constructor.");if(!(e.target instanceof Et))throw new TypeError("The target must be provided and an instance of Target.");if(e.video){if(!Kr.includes(e.video.codec))throw new TypeError(`Unsupported video codec: ${e.video.codec}`);if(!Number.isInteger(e.video.width)||e.video.width<=0)throw new TypeError(`Invalid video width: ${e.video.width}. Must be a positive integer.`);if(!Number.isInteger(e.video.height)||e.video.height<=0)throw new TypeError(`Invalid video height: ${e.video.height}. Must be a positive integer.`);let t=e.video.rotation;if(typeof t=="number"&&![0,90,180,270].includes(t))throw new TypeError(`Invalid video rotation: ${t}. Has to be 0, 90, 180 or 270.`);if(Array.isArray(t)&&(t.length!==9||t.some(i=>typeof i!="number")))throw new TypeError(`Invalid video transformation matrix: ${t.join()}`);if(e.video.frameRate!==void 0&&(!Number.isInteger(e.video.frameRate)||e.video.frameRate<=0))throw new TypeError(`Invalid video frame rate: ${e.video.frameRate}. Must be a positive integer.`)}if(e.audio){if(!Xr.includes(e.audio.codec))throw new TypeError(`Unsupported audio codec: ${e.audio.codec}`);if(!Number.isInteger(e.audio.numberOfChannels)||e.audio.numberOfChannels<=0)throw new TypeError(`Invalid number of audio channels: ${e.audio.numberOfChannels}. Must be a positive integer.`);if(!Number.isInteger(e.audio.sampleRate)||e.audio.sampleRate<=0)throw new TypeError(`Invalid audio sample rate: ${e.audio.sampleRate}. Must be a positive integer.`)}if(e.firstTimestampBehavior&&!Zr.includes(e.firstTimestampBehavior))throw new TypeError(`Invalid first timestamp behavior: ${e.firstTimestampBehavior}`);if(typeof e.fastStart=="object"){if(e.video){if(e.fastStart.expectedVideoChunks===void 0)throw new TypeError("'fastStart' is an object but is missing property 'expectedVideoChunks'.");if(!Number.isInteger(e.fastStart.expectedVideoChunks)||e.fastStart.expectedVideoChunks<0)throw new TypeError("'expectedVideoChunks' must be a non-negative integer.")}if(e.audio){if(e.fastStart.expectedAudioChunks===void 0)throw new TypeError("'fastStart' is an object but is missing property 'expectedAudioChunks'.");if(!Number.isInteger(e.fastStart.expectedAudioChunks)||e.fastStart.expectedAudioChunks<0)throw new TypeError("'expectedAudioChunks' must be a non-negative integer.")}}else if(![!1,"in-memory","fragmented"].includes(e.fastStart))throw new TypeError("'fastStart' option must be false, 'in-memory', 'fragmented' or an object.");if(e.minFragmentDuration!==void 0&&(!Number.isFinite(e.minFragmentDuration)||e.minFragmentDuration<0))throw new TypeError("'minFragmentDuration' must be a non-negative number.")};ti=new WeakSet;hs=function(){if(a(this,g).writeBox(Gs({holdsAvc:a(this,c).video?.codec==="avc",fragmented:a(this,c).fastStart==="fragmented"})),A(this,St,a(this,g).pos),a(this,c).fastStart==="in-memory")A(this,I,Zt(!1));else if(a(this,c).fastStart!=="fragmented"){if(typeof a(this,c).fastStart=="object"){let e=y(this,mi,os).call(this);a(this,g).seek(a(this,g).pos+e)}A(this,I,Zt(!0)),a(this,g).writeBox(a(this,I))}y(this,ye,qe).call(this)};mi=new WeakSet;os=function(){if(typeof a(this,c).fastStart!="object")return;let e=0,t=[a(this,c).fastStart.expectedVideoChunks,a(this,c).fastStart.expectedAudioChunks];for(let i of t)i&&(e+=8*Math.ceil(2/3*i),e+=4*i,e+=12*Math.ceil(2/3*i),e+=4*i,e+=8*i);return e+=4096,e};ii=new WeakSet;ls=function(){if(a(this,c).video&&A(this,z,{id:1,info:{type:"video",codec:a(this,c).video.codec,width:a(this,c).video.width,height:a(this,c).video.height,rotation:a(this,c).video.rotation??0,decoderConfig:null},timescale:a(this,c).video.frameRate??57600,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),a(this,c).audio&&(A(this,W,{id:a(this,c).video?2:1,info:{type:"audio",codec:a(this,c).audio.codec,numberOfChannels:a(this,c).audio.numberOfChannels,sampleRate:a(this,c).audio.sampleRate,decoderConfig:null},timescale:a(this,c).audio.sampleRate,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),a(this,c).audio.codec==="aac")){let e=y(this,ci,ds).call(this,2,a(this,c).audio.sampleRate,a(this,c).audio.numberOfChannels);a(this,W).info.decoderConfig={codec:a(this,c).audio.codec,description:e,numberOfChannels:a(this,c).audio.numberOfChannels,sampleRate:a(this,c).audio.sampleRate}}};ci=new WeakSet;ds=function(e,t,i){let n=[96e3,88200,64e3,48e3,44100,32e3,24e3,22050,16e3,12e3,11025,8e3,7350].indexOf(t),h=i,l="";l+=e.toString(2).padStart(5,"0"),l+=n.toString(2).padStart(4,"0"),n===15&&(l+=t.toString(2).padStart(24,"0")),l+=h.toString(2).padStart(4,"0");let d=Math.ceil(l.length/8)*8;l=l.padEnd(d,"0");let S=new Uint8Array(l.length/8);for(let _=0;_<l.length;_+=8)S[_/8]=parseInt(l.slice(_,_+8),2);return S};vt=new WeakSet;si=function(e,t,i,r,n,h,l){let d=r/1e6,S=(r-(l??0))/1e6,_=n/1e6,F=y(this,pi,fs).call(this,d,S,e);return d=F.presentationTimestamp,S=F.decodeTimestamp,h?.decoderConfig&&(e.info.decoderConfig===null?e.info.decoderConfig=h.decoderConfig:Object.assign(e.info.decoderConfig,h.decoderConfig)),{presentationTimestamp:d,decodeTimestamp:S,duration:_,data:t,size:t.byteLength,type:i,timescaleUnitsToNextSample:R(_,e.timescale)}};x=new WeakSet;K=function(e,t){a(this,c).fastStart!=="fragmented"&&e.samples.push(t);let i=R(t.presentationTimestamp-t.decodeTimestamp,e.timescale);if(e.lastTimescaleUnits!==null){let n=R(t.decodeTimestamp,e.timescale,!1),h=Math.round(n-e.lastTimescaleUnits);if(e.lastTimescaleUnits+=h,e.lastSample.timescaleUnitsToNextSample=h,a(this,c).fastStart!=="fragmented"){let l=bt(e.timeToSampleTable);l.sampleCount===1?(l.sampleDelta=h,l.sampleCount++):l.sampleDelta===h?l.sampleCount++:(l.sampleCount--,e.timeToSampleTable.push({sampleCount:2,sampleDelta:h}));let d=bt(e.compositionTimeOffsetTable);d.sampleCompositionTimeOffset===i?d.sampleCount++:e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i})}}else e.lastTimescaleUnits=0,a(this,c).fastStart!=="fragmented"&&(e.timeToSampleTable.push({sampleCount:1,sampleDelta:R(t.duration,e.timescale)}),e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i}));e.lastSample=t;let r=!1;if(!e.currentChunk)r=!0;else{let n=t.presentationTimestamp-e.currentChunk.startTimestamp;if(a(this,c).fastStart==="fragmented"){let h=a(this,z)??a(this,W),l=a(this,c).minFragmentDuration??1;e===h&&t.type==="key"&&n>=l&&(r=!0,y(this,_t,wi).call(this))}else r=n>=.5}r&&(e.currentChunk&&y(this,He,kt).call(this,e),e.currentChunk={startTimestamp:t.presentationTimestamp,samples:[]}),e.currentChunk.samples.push(t)};pi=new WeakSet;fs=function(e,t,i){let r=a(this,c).firstTimestampBehavior==="strict",n=i.lastDecodeTimestamp===-1;if(r&&n&&t!==0)throw new Error(`The first chunk for your media track must have a timestamp of 0 (received DTS=${t}).Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of thedocument, which is probably what you want.
+
+If you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.
+`);if(a(this,c).firstTimestampBehavior==="offset"||a(this,c).firstTimestampBehavior==="cross-track-offset"){i.firstDecodeTimestamp===void 0&&(i.firstDecodeTimestamp=t);let l;a(this,c).firstTimestampBehavior==="offset"?l=i.firstDecodeTimestamp:l=Math.min(a(this,z)?.firstDecodeTimestamp??1/0,a(this,W)?.firstDecodeTimestamp??1/0),t-=l,e-=l}if(t<i.lastDecodeTimestamp)throw new Error(`Timestamps must be monotonically increasing (DTS went from ${i.lastDecodeTimestamp*1e6} to ${t*1e6}).`);return i.lastDecodeTimestamp=t,{presentationTimestamp:e,decodeTimestamp:t}};He=new WeakSet;kt=function(e){if(a(this,c).fastStart==="fragmented")throw new Error("Can't finalize individual chunks if 'fastStart' is set to 'fragmented'.");if(e.currentChunk){if(e.finalizedChunks.push(e.currentChunk),a(this,ge).push(e.currentChunk),(e.compactlyCodedChunkTable.length===0||bt(e.compactlyCodedChunkTable).samplesPerChunk!==e.currentChunk.samples.length)&&e.compactlyCodedChunkTable.push({firstChunk:e.finalizedChunks.length,samplesPerChunk:e.currentChunk.samples.length}),a(this,c).fastStart==="in-memory"){e.currentChunk.offset=0;return}e.currentChunk.offset=a(this,g).pos;for(let t of e.currentChunk.samples)a(this,g).write(t.data),t.data=null;y(this,ye,qe).call(this)}};_t=new WeakSet;wi=function(e=!0){if(a(this,c).fastStart!=="fragmented")throw new Error("Can't finalize a fragment unless 'fastStart' is set to 'fragmented'.");let t=[a(this,z),a(this,W)].filter(d=>d&&d.currentChunk);if(t.length===0)return;let i=qs(this,ui)._++;if(i===1){let d=pt(t,a(this,we),!0);a(this,g).writeBox(d)}let r=a(this,g).pos,n=Gi(i,t);a(this,g).writeBox(n);{let d=Zt(!1),S=0;for(let F of t)for(let q of F.currentChunk.samples)S+=q.size;let _=a(this,g).measureBox(d)+S;_>=2**32&&(d.largeSize=!0,_=a(this,g).measureBox(d)+S),d.size=_,a(this,g).writeBox(d)}for(let d of t){d.currentChunk.offset=a(this,g).pos,d.currentChunk.moofOffset=r;for(let S of d.currentChunk.samples)a(this,g).write(S.data),S.data=null}let h=a(this,g).pos;a(this,g).seek(a(this,g).offsets.get(n));let l=Gi(i,t);a(this,g).writeBox(l),a(this,g).seek(h);for(let d of t)d.finalizedChunks.push(d.currentChunk),a(this,ge).push(d.currentChunk),d.currentChunk=null;e&&y(this,ye,qe).call(this)};ye=new WeakSet;qe=function(){a(this,g)instanceof fi&&a(this,g).flush()};yt=new WeakSet;ri=function(){if(a(this,$e))throw new Error("Cannot add new video or audio chunks after the file has been finalized.")};var Xi={};Xt(Xi,{ArrayBufferTarget:()=>ws,FileSystemWritableFileStreamTarget:()=>gs,Muxer:()=>la,StreamTarget:()=>Ui,SubtitleEncoder:()=>ua});var Ii=(e,t,i)=>{if(!t.has(e))throw TypeError("Cannot "+i)},s=(e,t,i)=>(Ii(e,t,"read from private field"),i?i.call(e):t.get(e)),o=(e,t,i)=>{if(t.has(e))throw TypeError("Cannot add the same private member more than once");t instanceof WeakSet?t.add(e):t.set(e,i)},w=(e,t,i,r)=>(Ii(e,t,"write to private field"),r?r.call(e,i):t.set(e,i),i),u=(e,t,i)=>(Ii(e,t,"access private method"),i),cs=class{constructor(e){this.value=e}},Bi=class{constructor(e){this.value=e}},ps=e=>e<256?1:e<65536?2:e<1<<24?3:e<2**32?4:e<2**40?5:6,Qr=e=>{if(e<127)return 1;if(e<16383)return 2;if(e<(1<<21)-1)return 3;if(e<(1<<28)-1)return 4;if(e<2**35-1)return 5;if(e<2**42-1)return 6;throw new Error("EBML VINT size not supported "+e)},be=(e,t,i)=>{let r=0;for(let n=t;n<i;n++){let h=Math.floor(n/8),l=e[h],d=7-(n&7),S=(l&1<<d)>>d;r<<=1,r|=S}return r},Jr=(e,t,i,r)=>{for(let n=t;n<i;n++){let h=Math.floor(n/8),l=e[h],d=7-(n&7);l&=~(1<<d),l|=(r&1<<i-n-1)>>i-n-1<<d,e[h]=l}};var Ht=class{},ws=class extends Ht{constructor(){super(...arguments),this.buffer=null}},Ui=class extends Ht{constructor(e){if(super(),this.options=e,typeof e!="object")throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");if(e.onData){if(typeof e.onData!="function")throw new TypeError("options.onData, when provided, must be a function.");if(e.onData.length<2)throw new TypeError("options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs.")}if(e.onHeader&&typeof e.onHeader!="function")throw new TypeError("options.onHeader, when provided, must be a function.");if(e.onCluster&&typeof e.onCluster!="function")throw new TypeError("options.onCluster, when provided, must be a function.");if(e.chunked!==void 0&&typeof e.chunked!="boolean")throw new TypeError("options.chunked, when provided, must be a boolean.");if(e.chunkSize!==void 0&&(!Number.isInteger(e.chunkSize)||e.chunkSize<1024))throw new TypeError("options.chunkSize, when provided, must be an integer and not smaller than 1024.")}},gs=class extends Ht{constructor(e,t){if(super(),this.stream=e,this.options=t,!(e instanceof FileSystemWritableFileStream))throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");if(t!==void 0&&typeof t!="object")throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");if(t&&t.chunkSize!==void 0&&(!Number.isInteger(t.chunkSize)||t.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer")}},ee,T,yi,vs,bi,ys,Ti,bs,Mt,Ci,Si,Ts,Cs=class{constructor(){o(this,yi),o(this,bi),o(this,Ti),o(this,Mt),o(this,Si),this.pos=0,o(this,ee,new Uint8Array(8)),o(this,T,new DataView(s(this,ee).buffer)),this.offsets=new WeakMap,this.dataOffsets=new WeakMap}seek(e){this.pos=e}writeEBMLVarInt(e,t=Qr(e)){let i=0;switch(t){case 1:s(this,T).setUint8(i++,128|e);break;case 2:s(this,T).setUint8(i++,64|e>>8),s(this,T).setUint8(i++,e);break;case 3:s(this,T).setUint8(i++,32|e>>16),s(this,T).setUint8(i++,e>>8),s(this,T).setUint8(i++,e);break;case 4:s(this,T).setUint8(i++,16|e>>24),s(this,T).setUint8(i++,e>>16),s(this,T).setUint8(i++,e>>8),s(this,T).setUint8(i++,e);break;case 5:s(this,T).setUint8(i++,8|e/2**32&7),s(this,T).setUint8(i++,e>>24),s(this,T).setUint8(i++,e>>16),s(this,T).setUint8(i++,e>>8),s(this,T).setUint8(i++,e);break;case 6:s(this,T).setUint8(i++,4|e/2**40&3),s(this,T).setUint8(i++,e/2**32|0),s(this,T).setUint8(i++,e>>24),s(this,T).setUint8(i++,e>>16),s(this,T).setUint8(i++,e>>8),s(this,T).setUint8(i++,e);break;default:throw new Error("Bad EBML VINT size "+t)}this.write(s(this,ee).subarray(0,i))}writeEBML(e){if(e!==null)if(e instanceof Uint8Array)this.write(e);else if(Array.isArray(e))for(let t of e)this.writeEBML(t);else if(this.offsets.set(e,this.pos),u(this,Mt,Ci).call(this,e.id),Array.isArray(e.data)){let t=this.pos,i=e.size===-1?1:e.size??4;e.size===-1?u(this,yi,vs).call(this,255):this.seek(this.pos+i);let r=this.pos;if(this.dataOffsets.set(e,r),this.writeEBML(e.data),e.size!==-1){let n=this.pos-r,h=this.pos;this.seek(t),this.writeEBMLVarInt(n,i),this.seek(h)}}else if(typeof e.data=="number"){let t=e.size??ps(e.data);this.writeEBMLVarInt(t),u(this,Mt,Ci).call(this,e.data,t)}else typeof e.data=="string"?(this.writeEBMLVarInt(e.data.length),u(this,Si,Ts).call(this,e.data)):e.data instanceof Uint8Array?(this.writeEBMLVarInt(e.data.byteLength,e.size),this.write(e.data)):e.data instanceof cs?(this.writeEBMLVarInt(4),u(this,bi,ys).call(this,e.data.value)):e.data instanceof Bi&&(this.writeEBMLVarInt(8),u(this,Ti,bs).call(this,e.data.value))}};ee=new WeakMap;T=new WeakMap;yi=new WeakSet;vs=function(e){s(this,T).setUint8(0,e),this.write(s(this,ee).subarray(0,1))};bi=new WeakSet;ys=function(e){s(this,T).setFloat32(0,e,!1),this.write(s(this,ee).subarray(0,4))};Ti=new WeakSet;bs=function(e){s(this,T).setFloat64(0,e,!1),this.write(s(this,ee))};Mt=new WeakSet;Ci=function(e,t=ps(e)){let i=0;switch(t){case 6:s(this,T).setUint8(i++,e/2**40|0);case 5:s(this,T).setUint8(i++,e/2**32|0);case 4:s(this,T).setUint8(i++,e>>24);case 3:s(this,T).setUint8(i++,e>>16);case 2:s(this,T).setUint8(i++,e>>8);case 1:s(this,T).setUint8(i++,e);break;default:throw new Error("Bad UINT size "+t)}this.write(s(this,ee).subarray(0,i))};Si=new WeakSet;Ts=function(e){this.write(new Uint8Array(e.split("").map(t=>t.charCodeAt(0))))};var Wt,me,nt,At,ki,ea=class extends Cs{constructor(e){super(),o(this,At),o(this,Wt,void 0),o(this,me,new ArrayBuffer(2**16)),o(this,nt,new Uint8Array(s(this,me))),w(this,Wt,e)}write(e){u(this,At,ki).call(this,this.pos+e.byteLength),s(this,nt).set(e,this.pos),this.pos+=e.byteLength}finalize(){u(this,At,ki).call(this,this.pos),s(this,Wt).buffer=s(this,me).slice(0,this.pos)}};Wt=new WeakMap;me=new WeakMap;nt=new WeakMap;At=new WeakSet;ki=function(e){let t=s(this,me).byteLength;for(;t<e;)t*=2;if(t===s(this,me).byteLength)return;let i=new ArrayBuffer(t),r=new Uint8Array(i);r.set(s(this,nt),0),w(this,me,i),w(this,nt,r)};var Te,P,$,oe,ut=class extends Cs{constructor(e){super(),this.target=e,o(this,Te,!1),o(this,P,void 0),o(this,$,void 0),o(this,oe,void 0)}write(e){if(!s(this,Te))return;let t=this.pos;if(t<s(this,$)){if(t+e.byteLength<=s(this,$))return;e=e.subarray(s(this,$)-t),t=0}let i=t+e.byteLength-s(this,$),r=s(this,P).byteLength;for(;r<i;)r*=2;if(r!==s(this,P).byteLength){let n=new Uint8Array(r);n.set(s(this,P),0),w(this,P,n)}s(this,P).set(e,t-s(this,$)),w(this,oe,Math.max(s(this,oe),t+e.byteLength))}startTrackingWrites(){w(this,Te,!0),w(this,P,new Uint8Array(2**10)),w(this,$,this.pos),w(this,oe,this.pos)}getTrackedWrites(){if(!s(this,Te))throw new Error("Can't get tracked writes since nothing was tracked.");let t={data:s(this,P).subarray(0,s(this,oe)-s(this,$)),start:s(this,$),end:s(this,oe)};return w(this,P,void 0),w(this,Te,!1),t}};Te=new WeakMap;P=new WeakMap;$=new WeakMap;oe=new WeakMap;var ta=2**24,ia=2,le,Ee,Je,Xe,Y,U,xt,_i,Di,Ss,Oi,ks,et,Nt,Fi=class extends ut{constructor(e,t){super(e),o(this,xt),o(this,Di),o(this,Oi),o(this,et),o(this,le,[]),o(this,Ee,0),o(this,Je,void 0),o(this,Xe,void 0),o(this,Y,void 0),o(this,U,[]),w(this,Je,t),w(this,Xe,e.options?.chunked??!1),w(this,Y,e.options?.chunkSize??ta)}write(e){super.write(e),s(this,le).push({data:e.slice(),start:this.pos}),this.pos+=e.byteLength}flush(){if(s(this,le).length===0)return;let e=[],t=[...s(this,le)].sort((i,r)=>i.start-r.start);e.push({start:t[0].start,size:t[0].data.byteLength});for(let i=1;i<t.length;i++){let r=e[e.length-1],n=t[i];n.start<=r.start+r.size?r.size=Math.max(r.size,n.start+n.data.byteLength-r.start):e.push({start:n.start,size:n.data.byteLength})}for(let i of e){i.data=new Uint8Array(i.size);for(let r of s(this,le))i.start<=r.start&&r.start<i.start+i.size&&i.data.set(r.data,r.start-i.start);if(s(this,Xe))u(this,xt,_i).call(this,i.data,i.start),u(this,et,Nt).call(this);else{if(s(this,Je)&&i.start<s(this,Ee))throw new Error("Internal error: Monotonicity violation.");this.target.options.onData?.(i.data,i.start),w(this,Ee,i.start+i.data.byteLength)}}s(this,le).length=0}finalize(){s(this,Xe)&&u(this,et,Nt).call(this,!0)}};le=new WeakMap;Ee=new WeakMap;Je=new WeakMap;Xe=new WeakMap;Y=new WeakMap;U=new WeakMap;xt=new WeakSet;_i=function(e,t){let i=s(this,U).findIndex(d=>d.start<=t&&t<d.start+s(this,Y));i===-1&&(i=u(this,Oi,ks).call(this,t));let r=s(this,U)[i],n=t-r.start,h=e.subarray(0,Math.min(s(this,Y)-n,e.byteLength));r.data.set(h,n);let l={start:n,end:n+h.byteLength};if(u(this,Di,Ss).call(this,r,l),r.written[0].start===0&&r.written[0].end===s(this,Y)&&(r.shouldFlush=!0),s(this,U).length>ia){for(let d=0;d<s(this,U).length-1;d++)s(this,U)[d].shouldFlush=!0;u(this,et,Nt).call(this)}h.byteLength<e.byteLength&&u(this,xt,_i).call(this,e.subarray(h.byteLength),t+h.byteLength)};Di=new WeakSet;Ss=function(e,t){let i=0,r=e.written.length-1,n=-1;for(;i<=r;){let h=Math.floor(i+(r-i+1)/2);e.written[h].start<=t.start?(i=h+1,n=h):r=h-1}for(e.written.splice(n+1,0,t),(n===-1||e.written[n].end<t.start)&&n++;n<e.written.length-1&&e.written[n].end>=e.written[n+1].start;)e.written[n].end=Math.max(e.written[n].end,e.written[n+1].end),e.written.splice(n+1,1)};Oi=new WeakSet;ks=function(e){let i={start:Math.floor(e/s(this,Y))*s(this,Y),data:new Uint8Array(s(this,Y)),written:[],shouldFlush:!1};return s(this,U).push(i),s(this,U).sort((r,n)=>r.start-n.start),s(this,U).indexOf(i)};et=new WeakSet;Nt=function(e=!1){for(let t=0;t<s(this,U).length;t++){let i=s(this,U)[t];if(!(!i.shouldFlush&&!e)){for(let r of i.written){if(s(this,Je)&&i.start+r.start<s(this,Ee))throw new Error("Internal error: Monotonicity violation.");this.target.options.onData?.(i.data.subarray(r.start,r.end),i.start+r.start),w(this,Ee,i.start+r.end)}s(this,U).splice(t--,1)}}};var sa=class extends Fi{constructor(e,t){super(new Ui({onData:(i,r)=>e.stream.write({type:"write",data:i,position:r}),chunked:!0,chunkSize:e.options?.chunkSize}),t)}},Ue=1,ht=2,Rt=3,ra=1,aa=2,na=17,ha=2**15,tt=2**13,us="https://github.com/Vanilagy/webm-muxer",_s=6,Es=5,oa=["strict","offset","permissive"],p,m,ot,lt,Z,De,Se,ce,Oe,te,Me,We,j,mt,Ae,Q,J,de,it,st,ze,Ie,Vt,dt,rt,Ei,Ms,Mi,Ws,Li,As,xi,zs,Ni,Is,Ri,Bs,Vi,Us,jt,Pi,qt,$i,Hi,Ds,fe,ke,ue,_e,Wi,Os,Ai,Fs,Ge,zt,Ze,It,ji,Ls,H,G,Be,ft,at,Pt,qi,xs,$t,Ki,Ye,Bt,la=class{constructor(e){o(this,Ei),o(this,Mi),o(this,Li),o(this,xi),o(this,Ni),o(this,Ri),o(this,Vi),o(this,jt),o(this,qt),o(this,Hi),o(this,fe),o(this,ue),o(this,Wi),o(this,Ai),o(this,Ge),o(this,Ze),o(this,ji),o(this,H),o(this,Be),o(this,at),o(this,qi),o(this,$t),o(this,Ye),o(this,p,void 0),o(this,m,void 0),o(this,ot,void 0),o(this,lt,void 0),o(this,Z,void 0),o(this,De,void 0),o(this,Se,void 0),o(this,ce,void 0),o(this,Oe,void 0),o(this,te,void 0),o(this,Me,void 0),o(this,We,void 0),o(this,j,void 0),o(this,mt,void 0),o(this,Ae,0),o(this,Q,[]),o(this,J,[]),o(this,de,[]),o(this,it,void 0),o(this,st,void 0),o(this,ze,-1),o(this,Ie,-1),o(this,Vt,-1),o(this,dt,void 0),o(this,rt,!1),u(this,Ei,Ms).call(this,e),w(this,p,{type:"webm",firstTimestampBehavior:"strict",...e}),this.target=e.target;let t=!!s(this,p).streaming;if(e.target instanceof ws)w(this,m,new ea(e.target));else if(e.target instanceof Ui)w(this,m,new Fi(e.target,t));else if(e.target instanceof gs)w(this,m,new sa(e.target,t));else throw new Error(`Invalid target: ${e.target}`);u(this,Mi,Ws).call(this)}addVideoChunk(e,t,i){if(!(e instanceof EncodedVideoChunk))throw new TypeError("addVideoChunk's first argument (chunk) must be of type EncodedVideoChunk.");if(t&&typeof t!="object")throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");if(i!==void 0&&(!Number.isFinite(i)||i<0))throw new TypeError("addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number.");let r=new Uint8Array(e.byteLength);e.copyTo(r),this.addVideoChunkRaw(r,e.type,i??e.timestamp,t)}addVideoChunkRaw(e,t,i,r){if(!(e instanceof Uint8Array))throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");if(t!=="key"&&t!=="delta")throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");if(r&&typeof r!="object")throw new TypeError("addVideoChunkRaw's fourth argument (meta), when provided, must be an object.");if(u(this,Ye,Bt).call(this),!s(this,p).video)throw new Error("No video track declared.");s(this,it)===void 0&&w(this,it,i),r&&u(this,Wi,Os).call(this,r);let n=u(this,Ze,It).call(this,e,t,i,Ue);for(s(this,p).video.codec==="V_VP9"&&u(this,Ai,Fs).call(this,n),w(this,ze,n.timestamp);s(this,J).length>0&&s(this,J)[0].timestamp<=n.timestamp;){let h=s(this,J).shift();u(this,H,G).call(this,h,!1)}!s(this,p).audio||n.timestamp<=s(this,Ie)?u(this,H,G).call(this,n,!0):s(this,Q).push(n),u(this,Ge,zt).call(this),u(this,fe,ke).call(this)}addAudioChunk(e,t,i){if(!(e instanceof EncodedAudioChunk))throw new TypeError("addAudioChunk's first argument (chunk) must be of type EncodedAudioChunk.");if(t&&typeof t!="object")throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");if(i!==void 0&&(!Number.isFinite(i)||i<0))throw new TypeError("addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number.");let r=new Uint8Array(e.byteLength);e.copyTo(r),this.addAudioChunkRaw(r,e.type,i??e.timestamp,t)}addAudioChunkRaw(e,t,i,r){if(!(e instanceof Uint8Array))throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");if(t!=="key"&&t!=="delta")throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");if(r&&typeof r!="object")throw new TypeError("addAudioChunkRaw's fourth argument (meta), when provided, must be an object.");if(u(this,Ye,Bt).call(this),!s(this,p).audio)throw new Error("No audio track declared.");s(this,st)===void 0&&w(this,st,i),r?.decoderConfig&&(s(this,p).streaming?w(this,te,u(this,Be,ft).call(this,r.decoderConfig.description)):u(this,at,Pt).call(this,s(this,te),r.decoderConfig.description));let n=u(this,Ze,It).call(this,e,t,i,ht);for(w(this,Ie,n.timestamp);s(this,Q).length>0&&s(this,Q)[0].timestamp<=n.timestamp;){let h=s(this,Q).shift();u(this,H,G).call(this,h,!0)}!s(this,p).video||n.timestamp<=s(this,ze)?u(this,H,G).call(this,n,!s(this,p).video):s(this,J).push(n),u(this,Ge,zt).call(this),u(this,fe,ke).call(this)}addSubtitleChunk(e,t,i){if(typeof e!="object"||!e)throw new TypeError("addSubtitleChunk's first argument (chunk) must be an object.");if(!(e.body instanceof Uint8Array))throw new TypeError("body must be an instance of Uint8Array.");if(!Number.isFinite(e.timestamp)||e.timestamp<0)throw new TypeError("timestamp must be a non-negative real number.");if(!Number.isFinite(e.duration)||e.duration<0)throw new TypeError("duration must be a non-negative real number.");if(e.additions&&!(e.additions instanceof Uint8Array))throw new TypeError("additions, when present, must be an instance of Uint8Array.");if(typeof t!="object")throw new TypeError("addSubtitleChunk's second argument (meta) must be an object.");if(u(this,Ye,Bt).call(this),!s(this,p).subtitles)throw new Error("No subtitle track declared.");t?.decoderConfig&&(s(this,p).streaming?w(this,Me,u(this,Be,ft).call(this,t.decoderConfig.description)):u(this,at,Pt).call(this,s(this,Me),t.decoderConfig.description));let r=u(this,Ze,It).call(this,e.body,"key",i??e.timestamp,Rt,e.duration,e.additions);w(this,Vt,r.timestamp),s(this,de).push(r),u(this,Ge,zt).call(this),u(this,fe,ke).call(this)}finalize(){if(s(this,rt))throw new Error("Cannot finalize a muxer more than once.");for(;s(this,Q).length>0;)u(this,H,G).call(this,s(this,Q).shift(),!0);for(;s(this,J).length>0;)u(this,H,G).call(this,s(this,J).shift(),!0);for(;s(this,de).length>0&&s(this,de)[0].timestamp<=s(this,Ae);)u(this,H,G).call(this,s(this,de).shift(),!1);if(s(this,j)&&u(this,$t,Ki).call(this),s(this,m).writeEBML(s(this,We)),!s(this,p).streaming){let e=s(this,m).pos,t=s(this,m).pos-s(this,ue,_e);s(this,m).seek(s(this,m).offsets.get(s(this,ot))+4),s(this,m).writeEBMLVarInt(t,_s),s(this,Se).data=new Bi(s(this,Ae)),s(this,m).seek(s(this,m).offsets.get(s(this,Se))),s(this,m).writeEBML(s(this,Se)),s(this,Z).data[0].data[1].data=s(this,m).offsets.get(s(this,We))-s(this,ue,_e),s(this,Z).data[1].data[1].data=s(this,m).offsets.get(s(this,lt))-s(this,ue,_e),s(this,Z).data[2].data[1].data=s(this,m).offsets.get(s(this,De))-s(this,ue,_e),s(this,m).seek(s(this,m).offsets.get(s(this,Z))),s(this,m).writeEBML(s(this,Z)),s(this,m).seek(e)}u(this,fe,ke).call(this),s(this,m).finalize(),w(this,rt,!0)}};p=new WeakMap;m=new WeakMap;ot=new WeakMap;lt=new WeakMap;Z=new WeakMap;De=new WeakMap;Se=new WeakMap;ce=new WeakMap;Oe=new WeakMap;te=new WeakMap;Me=new WeakMap;We=new WeakMap;j=new WeakMap;mt=new WeakMap;Ae=new WeakMap;Q=new WeakMap;J=new WeakMap;de=new WeakMap;it=new WeakMap;st=new WeakMap;ze=new WeakMap;Ie=new WeakMap;Vt=new WeakMap;dt=new WeakMap;rt=new WeakMap;Ei=new WeakSet;Ms=function(e){if(typeof e!="object")throw new TypeError("The muxer requires an options object to be passed to its constructor.");if(!(e.target instanceof Ht))throw new TypeError("The target must be provided and an instance of Target.");if(e.video){if(typeof e.video.codec!="string")throw new TypeError(`Invalid video codec: ${e.video.codec}. Must be a string.`);if(!Number.isInteger(e.video.width)||e.video.width<=0)throw new TypeError(`Invalid video width: ${e.video.width}. Must be a positive integer.`);if(!Number.isInteger(e.video.height)||e.video.height<=0)throw new TypeError(`Invalid video height: ${e.video.height}. Must be a positive integer.`);if(e.video.frameRate!==void 0&&(!Number.isFinite(e.video.frameRate)||e.video.frameRate<=0))throw new TypeError(`Invalid video frame rate: ${e.video.frameRate}. Must be a positive number.`);if(e.video.alpha!==void 0&&typeof e.video.alpha!="boolean")throw new TypeError(`Invalid video alpha: ${e.video.alpha}. Must be a boolean.`)}if(e.audio){if(typeof e.audio.codec!="string")throw new TypeError(`Invalid audio codec: ${e.audio.codec}. Must be a string.`);if(!Number.isInteger(e.audio.numberOfChannels)||e.audio.numberOfChannels<=0)throw new TypeError(`Invalid number of audio channels: ${e.audio.numberOfChannels}. Must be a positive integer.`);if(!Number.isInteger(e.audio.sampleRate)||e.audio.sampleRate<=0)throw new TypeError(`Invalid audio sample rate: ${e.audio.sampleRate}. Must be a positive integer.`);if(e.audio.bitDepth!==void 0&&(!Number.isInteger(e.audio.bitDepth)||e.audio.bitDepth<=0))throw new TypeError(`Invalid audio bit depth: ${e.audio.bitDepth}. Must be a positive integer.`)}if(e.subtitles&&typeof e.subtitles.codec!="string")throw new TypeError(`Invalid subtitles codec: ${e.subtitles.codec}. Must be a string.`);if(e.type!==void 0&&!["webm","matroska"].includes(e.type))throw new TypeError(`Invalid type: ${e.type}. Must be 'webm' or 'matroska'.`);if(e.firstTimestampBehavior&&!oa.includes(e.firstTimestampBehavior))throw new TypeError(`Invalid first timestamp behavior: ${e.firstTimestampBehavior}`);if(e.streaming!==void 0&&typeof e.streaming!="boolean")throw new TypeError(`Invalid streaming option: ${e.streaming}. Must be a boolean.`)};Mi=new WeakSet;Ws=function(){s(this,m)instanceof ut&&s(this,m).target.options.onHeader&&s(this,m).startTrackingWrites(),u(this,Li,As).call(this),s(this,p).streaming||u(this,Ri,Bs).call(this),u(this,Vi,Us).call(this),u(this,xi,zs).call(this),u(this,Ni,Is).call(this),s(this,p).streaming||(u(this,jt,Pi).call(this),u(this,qt,$i).call(this)),u(this,Hi,Ds).call(this),u(this,fe,ke).call(this)};Li=new WeakSet;As=function(){let e={id:440786851,data:[{id:17030,data:1},{id:17143,data:1},{id:17138,data:4},{id:17139,data:8},{id:17026,data:s(this,p).type??"webm"},{id:17031,data:2},{id:17029,data:2}]};s(this,m).writeEBML(e)};xi=new WeakSet;zs=function(){w(this,Oe,{id:236,size:4,data:new Uint8Array(tt)}),w(this,te,{id:236,size:4,data:new Uint8Array(tt)}),w(this,Me,{id:236,size:4,data:new Uint8Array(tt)})};Ni=new WeakSet;Is=function(){w(this,ce,{id:21936,data:[{id:21937,data:2},{id:21946,data:2},{id:21947,data:2},{id:21945,data:0}]})};Ri=new WeakSet;Bs=function(){let e=new Uint8Array([28,83,187,107]),t=new Uint8Array([21,73,169,102]),i=new Uint8Array([22,84,174,107]);w(this,Z,{id:290298740,data:[{id:19899,data:[{id:21419,data:e},{id:21420,size:5,data:0}]},{id:19899,data:[{id:21419,data:t},{id:21420,size:5,data:0}]},{id:19899,data:[{id:21419,data:i},{id:21420,size:5,data:0}]}]})};Vi=new WeakSet;Us=function(){let e={id:17545,data:new Bi(0)};w(this,Se,e);let t={id:357149030,data:[{id:2807729,data:1e6},{id:19840,data:us},{id:22337,data:us},s(this,p).streaming?null:e]};w(this,lt,t)};jt=new WeakSet;Pi=function(){let e={id:374648427,data:[]};w(this,De,e),s(this,p).video&&e.data.push({id:174,data:[{id:215,data:Ue},{id:29637,data:Ue},{id:131,data:ra},{id:134,data:s(this,p).video.codec},s(this,Oe),s(this,p).video.frameRate?{id:2352003,data:1e9/s(this,p).video.frameRate}:null,{id:224,data:[{id:176,data:s(this,p).video.width},{id:186,data:s(this,p).video.height},s(this,p).video.alpha?{id:21440,data:1}:null,s(this,ce)]}]}),s(this,p).audio&&(w(this,te,s(this,p).streaming?s(this,te)||null:{id:236,size:4,data:new Uint8Array(tt)}),e.data.push({id:174,data:[{id:215,data:ht},{id:29637,data:ht},{id:131,data:aa},{id:134,data:s(this,p).audio.codec},s(this,te),{id:225,data:[{id:181,data:new cs(s(this,p).audio.sampleRate)},{id:159,data:s(this,p).audio.numberOfChannels},s(this,p).audio.bitDepth?{id:25188,data:s(this,p).audio.bitDepth}:null]}]})),s(this,p).subtitles&&e.data.push({id:174,data:[{id:215,data:Rt},{id:29637,data:Rt},{id:131,data:na},{id:134,data:s(this,p).subtitles.codec},s(this,Me)]})};qt=new WeakSet;$i=function(){let e={id:408125543,size:s(this,p).streaming?-1:_s,data:[s(this,p).streaming?null:s(this,Z),s(this,lt),s(this,De)]};if(w(this,ot,e),s(this,m).writeEBML(e),s(this,m)instanceof ut&&s(this,m).target.options.onHeader){let{data:t,start:i}=s(this,m).getTrackedWrites();s(this,m).target.options.onHeader(t,i)}};Hi=new WeakSet;Ds=function(){w(this,We,{id:475249515,data:[]})};fe=new WeakSet;ke=function(){s(this,m)instanceof Fi&&s(this,m).flush()};ue=new WeakSet;_e=function(){return s(this,m).dataOffsets.get(s(this,ot))};Wi=new WeakSet;Os=function(e){if(e.decoderConfig){if(e.decoderConfig.colorSpace){let t=e.decoderConfig.colorSpace;if(w(this,dt,t),s(this,ce).data=[{id:21937,data:{rgb:1,bt709:1,bt470bg:5,smpte170m:6}[t.matrix]},{id:21946,data:{bt709:1,smpte170m:6,"iec61966-2-1":13}[t.transfer]},{id:21947,data:{bt709:1,bt470bg:5,smpte170m:6}[t.primaries]},{id:21945,data:[1,2][Number(t.fullRange)]}],!s(this,p).streaming){let i=s(this,m).pos;s(this,m).seek(s(this,m).offsets.get(s(this,ce))),s(this,m).writeEBML(s(this,ce)),s(this,m).seek(i)}}e.decoderConfig.description&&(s(this,p).streaming?w(this,Oe,u(this,Be,ft).call(this,e.decoderConfig.description)):u(this,at,Pt).call(this,s(this,Oe),e.decoderConfig.description))}};Ai=new WeakSet;Fs=function(e){if(e.type!=="key"||!s(this,dt))return;let t=0;if(be(e.data,0,2)!==2)return;t+=2;let i=(be(e.data,t+1,t+2)<<1)+be(e.data,t+0,t+1);t+=2,i===3&&t++;let r=be(e.data,t+0,t+1);if(t++,r)return;let n=be(e.data,t+0,t+1);if(t++,n!==0)return;t+=2;let h=be(e.data,t+0,t+24);if(t+=24,h!==4817730)return;i>=2&&t++;let l={rgb:7,bt709:2,bt470bg:1,smpte170m:3}[s(this,dt).matrix];Jr(e.data,t+0,t+3,l)};Ge=new WeakSet;zt=function(){let e=Math.min(s(this,p).video?s(this,ze):1/0,s(this,p).audio?s(this,Ie):1/0),t=s(this,de);for(;t.length>0&&t[0].timestamp<=e;)u(this,H,G).call(this,t.shift(),!s(this,p).video&&!s(this,p).audio)};Ze=new WeakSet;It=function(e,t,i,r,n,h){let l=u(this,ji,Ls).call(this,i,r);return{data:e,additions:h,type:t,timestamp:l,duration:n,trackNumber:r}};ji=new WeakSet;Ls=function(e,t){let i=t===Ue?s(this,ze):t===ht?s(this,Ie):s(this,Vt);if(t!==Rt){let r=t===Ue?s(this,it):s(this,st);if(s(this,p).firstTimestampBehavior==="strict"&&i===-1&&e!==0)throw new Error(`The first chunk for your media track must have a timestamp of 0 (received ${e}). Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of the document, which is probably what you want.
+
+If you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.
+If you want to allow non-zero first timestamps, set firstTimestampBehavior: 'permissive'.
+`);s(this,p).firstTimestampBehavior==="offset"&&(e-=r)}if(e<i)throw new Error(`Timestamps must be monotonically increasing (went from ${i} to ${e}).`);if(e<0)throw new Error(`Timestamps must be non-negative (received ${e}).`);return e};H=new WeakSet;G=function(e,t){s(this,p).streaming&&!s(this,De)&&(u(this,jt,Pi).call(this),u(this,qt,$i).call(this));let i=Math.floor(e.timestamp/1e3),r=i-s(this,mt),n=t&&e.type==="key"&&r>=1e3,h=r>=ha;if((!s(this,j)||n||h)&&(u(this,qi,xs).call(this,i),r=0),r<0)return;let l=new Uint8Array(4),d=new DataView(l.buffer);if(d.setUint8(0,128|e.trackNumber),d.setInt16(1,r,!1),e.duration===void 0&&!e.additions){d.setUint8(3,+(e.type==="key")<<7);let S={id:163,data:[l,e.data]};s(this,m).writeEBML(S)}else{let S=Math.floor(e.duration/1e3),_={id:160,data:[{id:161,data:[l,e.data]},e.duration!==void 0?{id:155,data:S}:null,e.additions?{id:30113,data:e.additions}:null]};s(this,m).writeEBML(_)}w(this,Ae,Math.max(s(this,Ae),i))};Be=new WeakSet;ft=function(e){return{id:25506,size:4,data:new Uint8Array(e)}};at=new WeakSet;Pt=function(e,t){let i=s(this,m).pos;s(this,m).seek(s(this,m).offsets.get(e));let r=6+t.byteLength,n=tt-r;if(n<0){let h=t.byteLength+n;t instanceof ArrayBuffer?t=t.slice(0,h):t=t.buffer.slice(0,h),n=0}e=[u(this,Be,ft).call(this,t),{id:236,size:4,data:new Uint8Array(n)}],s(this,m).writeEBML(e),s(this,m).seek(i)};qi=new WeakSet;xs=function(e){s(this,j)&&u(this,$t,Ki).call(this),s(this,m)instanceof ut&&s(this,m).target.options.onCluster&&s(this,m).startTrackingWrites(),w(this,j,{id:524531317,size:s(this,p).streaming?-1:Es,data:[{id:231,data:e}]}),s(this,m).writeEBML(s(this,j)),w(this,mt,e);let t=s(this,m).offsets.get(s(this,j))-s(this,ue,_e);s(this,We).data.push({id:187,data:[{id:179,data:e},s(this,p).video?{id:183,data:[{id:247,data:Ue},{id:241,data:t}]}:null,s(this,p).audio?{id:183,data:[{id:247,data:ht},{id:241,data:t}]}:null]})};$t=new WeakSet;Ki=function(){if(!s(this,p).streaming){let e=s(this,m).pos-s(this,m).dataOffsets.get(s(this,j)),t=s(this,m).pos;s(this,m).seek(s(this,m).offsets.get(s(this,j))+4),s(this,m).writeEBMLVarInt(e,Es),s(this,m).seek(t)}if(s(this,m)instanceof ut&&s(this,m).target.options.onCluster){let{data:e,start:t}=s(this,m).getTrackedWrites();s(this,m).target.options.onCluster(e,t,s(this,mt))}};Ye=new WeakSet;Bt=function(){if(s(this,rt))throw new Error("Cannot add new video or audio chunks after the file has been finalized.")};var Ke=/(?:(.+?)\n)?((?:\d{2}:)?\d{2}:\d{2}.\d{3})\s+-->\s+((?:\d{2}:)?\d{2}:\d{2}.\d{3})/g,da=/^WEBVTT.*?\n{2}/,fa=/(?:(\d{2}):)?(\d{2}):(\d{2}).(\d{3})/,ms=/<(?:(\d{2}):)?(\d{2}):(\d{2}).(\d{3})>/g,vi=new TextEncoder,Ce,Ut,Dt,Ot,Ft,Qe,Lt,zi,Ns,ua=class{constructor(e){o(this,Qe),o(this,zi),o(this,Ce,void 0),o(this,Ut,void 0),o(this,Dt,!1),o(this,Ot,void 0),o(this,Ft,!1),w(this,Ce,e)}configure(e){if(e.codec!=="webvtt")throw new Error("Codec must be 'webvtt'.");w(this,Ut,e)}encode(e){if(!s(this,Ut))throw new Error("Encoder not configured.");e=e.replace(`\r
+`,`
+`).replace("\r",`
+`),Ke.lastIndex=0;let t;if(!s(this,Dt)){if(!da.test(e)){let r=new Error("WebVTT preamble incorrect.");throw s(this,Ce).error(r),r}t=Ke.exec(e);let i=e.slice(0,t?.index??e.length).trimEnd();if(!i){let r=new Error("No WebVTT preamble provided.");throw s(this,Ce).error(r),r}w(this,Ot,vi.encode(i)),w(this,Dt,!0),t&&(e=e.slice(t.index),Ke.lastIndex=0)}for(;t=Ke.exec(e);){let i=e.slice(0,t.index),r=t[1]||"",n=t.index+t[0].length,h=e.indexOf(`
+`,n)+1,l=e.slice(n,h).trim(),d=e.indexOf(`
+
+`,n);d===-1&&(d=e.length);let S=u(this,Qe,Lt).call(this,t[2]),F=u(this,Qe,Lt).call(this,t[3])-S,q=e.slice(h,d),Fe=`${l}
+${r}
+${i}`;ms.lastIndex=0,q=q.replace(ms,O=>{let Rs=u(this,Qe,Lt).call(this,O.slice(1,-1))-S;return`<${u(this,zi,Ns).call(this,Rs)}>`}),e=e.slice(d).trimStart(),Ke.lastIndex=0;let ct={body:vi.encode(q),additions:Fe.trim()===""?void 0:vi.encode(Fe),timestamp:S*1e3,duration:F*1e3},L={};s(this,Ft)||(L.decoderConfig={description:s(this,Ot)},w(this,Ft,!0)),s(this,Ce).output(ct,L)}}};Ce=new WeakMap;Ut=new WeakMap;Dt=new WeakMap;Ot=new WeakMap;Ft=new WeakMap;Qe=new WeakSet;Lt=function(e){let t=fa.exec(e);if(!t)throw new Error("Expected match.");return 3600*1e3*Number(t[1]||"0")+60*1e3*Number(t[2])+1e3*Number(t[3])+Number(t[4])};zi=new WeakSet;Ns=function(e){let t=Math.floor(e/36e5),i=Math.floor(e%(3600*1e3)/(60*1e3)),r=Math.floor(e%(60*1e3)/1e3),n=e%1e3;return t.toString().padStart(2,"0")+":"+i.toString().padStart(2,"0")+":"+r.toString().padStart(2,"0")+"."+n.toString().padStart(3,"0")};return js(ma);})();
+
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const shapes = {
+  movie:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+  book:"M12 6C8 3 5 4 2 4v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4 0-7-1-10 2v14",
+  expand:"M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5",
+  grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  down:"m6 9 6 6 6-6", plus:"M5 12h14M12 5v14",
+  pen:"m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4",
+  copy:"M9 9h12v12H9zM5 15H3V3h12v2",
+  bars:"M4 18V9m5 9V4m6 14v-6m5 6V6",
+  prev:"M5 5v14M19 5 9 12l10 7z",next:"M19 5v14M5 5l10 7-10 7z",
+  play:"M6 4 20 12 6 20z",pause:"M6 5h4v14H6zM14 5h4v14h-4z",
+  reset:"M3 5v6h6M3 11a9 9 0 1 1 2 7",
+  globe:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18",
+  speed:"M3 18a10 10 0 1 1 18 0H3zm9-4 5-6",close:"M6 6l12 12M18 6 6 18"
+};
+function icon(name) {
+  const fill = ["play","pause","prev","next"].includes(name) ? "currentColor" : "none";
+  return '<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="'+(name==="bars"?2.8:1.8)+'" fill="'+fill+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+shapes[name]+'"/></svg>';
+}
+document.querySelectorAll("[data-icon]").forEach(el=>el.outerHTML=icon(el.dataset.icon));
+const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+let trace=[], position=0, source="", selected=-1, playing=false, timer, language="en", tab="vars";
+let lastChart="", arrayKey="", toastTimer, editorStart="", editingNew=false;
+let rows=[], shownLine=0;
+const now = () => trace[position];
+const last = () => position===trace.length-1;
+const show = v => v===null ? "?" : String(v);
+function toast(message) {
+  $("toast").textContent=message;
+  $("toast").hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$("toast").hidden=true,2200);
+}
+
+// Syntax highlighting only inserts escaped user text.
+function listing() {
+  const regex = dialect==="py"?/#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:int|return|for|if|else|while|break|continue|in|def|elif|class|import|and|or|not)\b|\b\d+\b|\b\w+(?=\s*\()|[\s\S]/g:/\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:int|void|return|for|if|else|while|break|continue|in|def|elif|class|import|static|public|new|using|namespace)\b|\b\d+\b|\b\w+(?=\s*\()|[\s\S]/g;
+  const html = Array.from(source.matchAll(regex),([s])=>{
+    const cls = /^(#|\/\/|\/\*)/.test(s)?"co":/^["']/.test(s)?"str":/^\d/.test(s)?"num":
+      /^(int|void|return|for|if|else|while|break|continue|in|def|elif|class|import|static|public|new|using|namespace)$/.test(s)?"kw":s.length>1?"fn":"";
+    return cls?s.split("\n").map(z=>'<span class="'+cls+'">'+esc(z)+'</span>').join("\n"):esc(s);
+  }).join("");
+  const used = new Set(trace.filter(f=>!f.outputOnly).map(f=>f.line));
+  $("code").innerHTML='<div class="listing">'+html.split("\n").map((s,i)=>{
+    const n=i+1;
+    return '<div class="row"><button tabindex="'+(used.has(n)?0:-1)+'" '+(used.has(n)?'title="Jump to line '+n+'"':'disabled')+' data-line="'+n+'">'+n+'</button><span>'+s+'</span></div>';
+  }).join("")+'</div>';
+  rows=[...$("code").querySelectorAll(".row")]; shownLine=0;
+  $("code").scrollTop=$("code").scrollLeft=0;
+}
+$("code").onclick=e=>{
+  const n=Number(e.target.dataset.line);
+  if (n) {
+    const next=trace.findIndex((f,i)=>i>position&&f.line===n);
+    jump(next<0?trace.findIndex(f=>f.line===n):next);
+  }
+};
+function highlight(force=false) {
+  if(now().outputOnly)return;
+  const n=now().line, box=$("code"), row=rows[n-1];
+  if (shownLine!==n) {
+    rows[shownLine-1]?.classList.remove("on");row.classList.add("on"); shownLine=n;
+  }
+  const rect=row.getBoundingClientRect(), region=box.getBoundingClientRect();
+  if (force || rect.top<region.top+4 || rect.bottom>region.bottom-4)
+    box.scrollTop+=rect.top-region.top-region.height/2+rect.height/2;
+}
+function cell(key,value,active) {
+  return '<div class="cell'+(active?' fresh pop':'')+'"><span>'+esc(key)+'</span><b>'+esc(show(value))+'</b></div>';
+}
+function drawScene() {
+  const f=now(), canvas=$("canvas");
+  if(f.outputOnly||f.pattern||!walk&&f.output&&(f.type==="print"||last())&&(!Object.values(f.vars).some(Array.isArray)||f.output.includes("\n")&&f.output.trim().split("\n").length>=3)){
+    lastChart="";arrayKey="";$("pick").textContent="Console";
+    $("baseKey").textContent="Output";$("activeKey").textContent="Line "+f.line;
+    if(f.outputOnly)$("activeKey").textContent="Replay";
+    const pre=document.createElement("pre");pre.className="output programOut";pre.textContent=f.output||(last()?"No output":"Ready");
+    canvas.replaceChildren(pre);canvas.scrollTop=canvas.scrollHeight;return;
+  }
+  if(walk||(!Object.keys(f.vars).length&&f.output)){
+    lastChart="";arrayKey="";
+    $("pick").textContent=walk?"Source only":"Console";
+    $("baseKey").textContent=walk?"Code":"Output";$("activeKey").textContent="Line "+f.line;
+    canvas.innerHTML='<div class="review pop"><small>'+(walk?"Walkthrough · Execution off":"Program output")+'</small>'+esc(walk?source.split("\n")[f.line-1]:f.output)+'</div>';return;
+  }
+  const arrays=Object.keys(f.vars).filter(k=>Array.isArray(f.vars[k]));
+  canvas.scrollTop=0;
+  if (!arrays.length) {
+    lastChart="";arrayKey="";
+    const nested=f.calls.length>1;
+    $("pick").textContent=nested?"Call stack":"Local memory";
+    $("baseKey").textContent=nested?"Waiting":"Value";
+    $("activeKey").textContent=nested?"Current":"Updated";
+    if (nested) {
+      canvas.innerHTML='<div class="stack">'+f.calls.slice().reverse().map((v,i)=>cell(v,i===0?(f.type==="return"?"→ "+f.result:"active"):"waiting",i===0)).join("")+'</div>';
+    } else if (Object.keys(f.vars).length) {
+      canvas.innerHTML='<div class="scalar">'+Object.entries(f.vars).map(([k,v])=>cell(k,v,f.change===k)).join("")+'</div>';
+    } else canvas.innerHTML='<div class="enter pop">'+esc(f.calls.at(-1))+'</div>';
+    canvas.scrollTop=0;
+    return;
+  }
+  if (!arrays.includes(arrayKey)) arrayKey=arrays[0];
+  const values=f.vars[arrayKey], n=values.length;
+  const label=k=>k+"["+f.vars[k].length+"]";
+  if (arrays.length>1) {
+    $("pick").innerHTML='<select aria-label="Array">'+arrays.map(k=>'<option value="'+k+'" '+(k===arrayKey?"selected":"")+'>'+label(k)+'</option>').join("")+'</select>';
+    $("pick").firstChild.onchange=e=>{arrayKey=e.target.value;drawScene();};
+  } else $("pick").textContent=label(arrayKey);
+  const touched=[...new Set(f.touches.filter(t=>t.id===arrayKey).map(t=>t.p))].sort((a,b)=>a-b);
+  const compare=f.type==="test" && touched.length>0;
+  $("baseKey").textContent="Value";
+  $("activeKey").textContent=compare?"Comparing":f.type==="write"&&f.change.startsWith(arrayKey+"[")?"Writing":"Access";
+  const key=arrayKey+"|"+n+"|"+f.fn;
+  if (key!==lastChart) {
+    canvas.innerHTML='<div class="chart">'+values.map((_,i)=>'<div class="slot"><div class="bar"></div><span class="index">['+i+']</span></div>').join("")+'</div>';
+    lastChart=key;
+  }
+  const chart=canvas.firstChild, slots=[...chart.querySelectorAll(".slot")];
+  const longest=Math.max(...values.map(v=>show(v).length));
+  const minWidth=Math.max(33,13+longest*9);
+  chart.style.minWidth=(n*minWidth+(n-1)*parseFloat(getComputedStyle(chart).gap))+"px";
+  const tallest=Math.max(1,...values.map(Math.abs));
+  const height=slots[0].clientHeight;
+  const heights=values.map(v=>Math.round(32+(height-32)*Math.abs(v)/tallest));
+  slots.forEach((slot,i)=>{
+    const bar=slot.firstChild;
+    bar.textContent=show(values[i]);
+    bar.style.height=heights[i]+"px";
+    bar.style.fontSize=Math.min(21,Math.max(12,(slot.clientWidth-6)/(longest*.67)))+"px";
+    bar.style.paddingTop=heights[i]<44?"5px":"";
+    slot.classList.toggle("active",touched.includes(i));
+  });
+  chart.querySelector(".connector")?.remove();
+  if (compare && touched.length===2) {
+    const [a,b]=touched, x=slots[a].offsetLeft+slots[a].clientWidth/2;
+    const width=slots[b].offsetLeft+slots[b].clientWidth/2-x;
+    const y=slots[a].offsetTop+height-Math.max(heights[a],heights[b])-29;
+    chart.insertAdjacentHTML("beforeend",'<svg class="connector" style="left:'+x+'px;top:'+y+'px" width="'+width+'" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 21 Q'+width/2+' -12 '+width+' 21 M0 12v9h9M'+width+' 12v9h-9"/></svg>');
+  }
+  if (touched.length) {
+    const slot=slots[touched.at(-1)].getBoundingClientRect(), region=canvas.getBoundingClientRect();
+    if (slot.right>region.right || slot.left<region.left) canvas.scrollLeft+=slot.left-region.left-region.width/2;
+  }
+}
+function inspect() {
+  const f=now(), pane=$("inspect");
+  document.querySelectorAll("[data-tab]").forEach(b=>{
+    b.classList.toggle("active",b.dataset.tab===tab);
+    b.setAttribute("aria-pressed",String(b.dataset.tab===tab));
+  });
+  $("func").textContent=f.outputOnly?"Console":walk?"Source":f.fn==="<module>"?"Python":f.fn+"()";
+  $("notify").textContent=f.output && tab!=="out"?"•":"";
+  if(f.outputOnly&&tab==="vars"){pane.textContent="Only output was recorded for this program.";return;}
+  if(walk&&tab!=="history"){pane.textContent="Walkthrough shows source lines only. Choose Edit code → Visualize to run a supported program.";return;}
+  if (tab==="vars") {
+    const vars=Object.entries(f.vars).filter(([,v])=>!Array.isArray(v));
+    pane.innerHTML=vars.length?'<div class="variables">'+vars.map(([k,v])=>cell(k,v,k===f.change)).join("")+'</div>':'<span class="muted">No scalar variables in this scope.</span>';
+    pane.scrollTop=0;
+    const changed=pane.querySelector(".fresh");
+    if(changed) pane.scrollTop=Math.max(0,changed.getBoundingClientRect().top-pane.getBoundingClientRect().top-15);
+  } else if (tab==="out") {
+    pane.innerHTML=f.output?'<pre class="output">'+esc(f.output)+'</pre>':'<span class="muted">'+(last()?"No output printed.":"Waiting for output…")+'</span>';
+    pane.scrollTop=pane.scrollHeight;
+  } else {
+    let html="";
+    for (let i=position;i>=Math.max(0,position-99);i--)
+      html+='<button class="history" data-step="'+i+'"><em>#'+(i+1)+'</em><b>'+(trace[i].outputOnly?'Out':'Ln '+trace[i].line)+'</b>'+esc(trace[i][language])+'</button>';
+    pane.innerHTML=html; pane.scrollTop=0;
+  }
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ tab=b.dataset.tab;inspect(); });
+$("inspect").onclick=e=>{
+  const b=e.target.closest("[data-step]");
+  if(b) jump(Number(b.dataset.step));
+};
+function status() {
+  $("state").className="state "+(playing?"playing":last()?"done":"");
+  $("state").textContent=playing?"Playing":last()?"Finished":"Paused";
+  $("play").innerHTML=icon(playing?"pause":"play")+(playing?"Pause":last()?"Replay":"Play");
+  $("prev").disabled=!position;
+  $("next").disabled=last();
+}
+function render() {
+  const f=now();
+  highlight();drawScene();inspect();status();
+  $("timeline").value=position;
+  $("timeline").style.setProperty("--played",(position*100/Math.max(1,trace.length-1))+"%");
+  $("counter").innerHTML="Step <b>"+(position+1)+"</b> / "+trace.length;
+  $("line").textContent=f.outputOnly?"Output":"Line "+f.line;
+  $("explanation").textContent=f[language];
+  $("explanation").scrollTop=0;
+}
+function pause() { clearTimeout(timer);playing=false;status(); }
+function jump(index) {
+  pause();position=Math.max(0,Math.min(trace.length-1,index));render();
+}
+function tick() {
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    if (!playing) return;
+    position++;
+    if(last()) {playing=false;if(now().output) tab="out";}
+    render();
+    if(playing) tick();
+  },850/Number($("speed").value));
+}
+function toggle() {
+  if(trace.length===1)return jump(0);
+  if (playing) return pause();
+  if(last()) {position=0;tab="vars";}
+  playing=true;render();tick();
+}
+$("play").onclick=toggle;
+$("prev").onclick=()=>jump(position-1);
+$("next").onclick=()=>jump(position+1);
+$("restart").onclick=()=>{tab="vars";jump(0);};
+$("line").onclick=()=>highlight(true);
+$("speed").onchange=()=>{if(playing) tick();};
+$("timeline").oninput=e=>jump(Number(e.target.value));
+$("lang").onclick=()=>{
+  language=language==="en"?"hi":"en";
+  const label=language==="en"?"English":"Hinglish";
+  $("lang").querySelector("span").textContent=label;
+  $("lang").setAttribute("aria-label","Explanation language "+label+". Switch language.");
+  render();
+};
+const langNames={c:"C",cpp:"C++",java:"Java",py:"Python"};
+const starters={
+  py:`numbers = [12, 7, 19, 5, 14]
+total = 0
+for x in numbers:
+    total += x
+print("Sum =", total)`,
+  java:`public class Main {
+    public static void main(String[] args) {
+        int[] numbers = {12, 7, 19, 5, 14};
+        int total = 0;
+        for (int x : numbers) {
+            total += x;
+        }
+        System.out.println("Sum = " + total);
+    }
+}`,
+  cpp:`#include <iostream>
+using namespace std;
+
+int main() {
+    int numbers[] = {12, 7, 19, 5, 14};
+    int total = 0;
+    for (int x : numbers) {
+        total += x;
+    }
+    cout << "Sum = " << total << endl;
+    return 0;
+}`,
+  c:`#include <stdio.h>
+
+int main() {
+    int numbers[] = {12, 7, 19, 5, 14};
+    int total = 0;
+    for (int i = 0; i < 5; i++) {
+        total += numbers[i];
+    }
+    printf("Sum = %d", total);
+    return 0;
+}`
+};
+let dialect="c",userInput="",walk=false,editLang="c",drafts={},initialInput="";
+function fileName(code,lang){
+  return lang==="java"?((code.match(/\bclass\s+(\w+)/)?.[1]||"Main")+".java"):"main."+lang;
+}
+function walkthrough(code){
+  const list=[];
+  for(const [i,row] of code.split("\n").entries()){
+    if(!row.trim())continue;
+    if(list.length>=3000)throw Error("Shorten the walkthrough to 3,000 lines.");
+    list.push({line:i+1,type:"source",en:"Code walkthrough · Line "+(i+1)+" of the source. Execution is off.",hi:"Code walkthrough · Line "+(i+1)+" dikh rahi hai. Code execute nahi hua.",vars:{},output:"",touches:[],change:"",fn:"Source",calls:["Source"]});
+  }
+  return list;
+}
+function loadProgram(code,index,preview=false,lang="c",stdin="",readOnly=false,supplied=null) {
+  code=code.replace(/\r\n?/g,"\n");
+  if(!code.trim())throw Error("Paste a program first.");
+  if(code.length>Cinema.limits.text)throw Error("Use up to 12,000 characters.");
+  const frames=supplied||(readOnly?walkthrough(code):Cinema.run(code,lang,stdin));
+  const patternOutput=!readOnly&&!frames[0].outputOnly&&frames.at(-1).output.trimEnd().split("\n").length>=3&&
+    !frames.some(f=>Object.values(f.vars).some(Array.isArray));
+  if(patternOutput)for(const frame of frames)frame.pattern=frame.output.includes("\n")&&frame.output.trim().split("\n").length>=2;
+  $("verified").hidden=true;
+  pause();trace=frames;source=code;selected=index;tab="vars";lastChart="";arrayKey="";
+  dialect=lang;userInput=stdin;walk=readOnly;
+  document.querySelector(".cmark").textContent=langNames[lang];
+  $("name").textContent=readOnly?"Code walkthrough":index<0?langNames[lang]+" program":examples[index][0];
+  $("filename").textContent=index<0?fileName(code,lang):examples[index][0].toLowerCase().replaceAll(" ","_")+"."+lang;
+  $("timeline").max=frames.length-1;
+  listing();
+  position=preview?frames.findIndex(f=>f.type==="test"&&f.touches.length===2):0;
+  if(position<0)position=0;
+  render();
+}
+examples.push(["Bubble Sort","Python","Compare adjacent items and swap them in one line.",`arr = [42, 17, 65, 28, 54]
+n = len(arr)
+
+for i in range(n - 1):
+    for j in range(n - i - 1):
+        if arr[j] > arr[j + 1]:
+            arr[j], arr[j + 1] = arr[j + 1], arr[j]
+
+print("Sorted", arr)`,"Sorted [17, 28, 42, 54, 65]\n","py"]);
+for(const lang of ["java","py","cpp","c"])examples.push(["Array Sum",langNames[lang],"Add five values using a loop.",starters[lang],"Sum = 57"+(lang==="c"?"":"\n"),lang]);
+const pascalIndex=examples.length;
+examples.push(["Pascal’s Triangle","C · Formatted output","Run with 5 rows, then edit the input to try another size.","#include <stdio.h>\n\nint main(void) {\n    int rows;\n    printf(\"Enter rows (1 to 12):\\n\");\n    scanf(\"%d\", &rows);\n    if (rows < 1 || rows > 12) {\n        printf(\"Choose 1 to 12 rows.\\n\");\n        return 0;\n    }\n    for (int i = 0; i < rows; i++) {\n        for (int s = 0; s < rows - i - 1; s++) {\n            printf(\"  \");\n        }\n        long long coef = 1;\n        for (int j = 0; j <= i; j++) {\n            printf(\"%4lld\", coef);\n            coef = coef * (i - j) / (j + 1);\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}\n","Enter rows (1 to 12):\n           1\n         1   1\n       1   2   1\n     1   3   3   1\n   1   4   6   4   1\n","c","5"]);
+function openSheet(id,title) {
+  pause();
+  for(const section of document.querySelectorAll(".sheet")) section.hidden=section.id!==id;
+  $("modalTitle").textContent=title;
+  $("modal").setAttribute("aria-labelledby","modalTitle");
+  $("modal").showModal(); $("modal").scrollTop=0;
+}
+function closeSheet() {
+  if(compilerBusy){$("compilerHint").textContent="Waiting for the local process to finish…";return;}
+  if(!$("studio").hidden)stopVideo();
+  if (!$("editor").hidden && (($("input").value!==editorStart&&$("input").value!==starters[editLang])||$("stdin").value!==initialInput) && !confirm("Discard changes in the editor?")) return;
+  $("modal").close();
+}
+$("close").onclick=closeSheet;
+$("modal").oncancel=e=>{e.preventDefault();closeSheet();};
+$("guide").onclick=()=>openSheet("manual","Quick guide");
+$("browse").onclick=()=>{
+  $("gallery").innerHTML=examples.map(([title,category,caption],i)=>
+    '<button class="example '+(selected===i?"active":"")+'" data-index="'+i+'"><span>'+(i<10?"C · ":"")+category+'</span><b>'+title+'</b><small>'+caption+'</small></button>').join("");
+  $("gallery").prepend($("gallery").lastElementChild);
+  openSheet("gallery","Choose an example");
+};
+function canReplace() {
+  return selected>=0 || confirm("Replace the current custom program? Save a copy using Edit code → Save first if you need it.");
+}
+$("gallery").onclick=e=>{
+  const item=e.target.closest("[data-index]");
+  if(!item||!canReplace())return;
+  const index=Number(item.dataset.index);
+  loadProgram(examples[index][3],index,false,examples[index][5]||"c",examples[index][6]||"");
+  $("modal").close();
+};
+let pendingRead=null;
+function resetQuestion(){
+  pendingRead=null;
+  $("question").hidden=true;$("run").textContent="Visualize";
+  $("stdin").removeAttribute("aria-invalid");
+}
+function askForInput(e){
+  pendingRead=e;
+  $("error").hidden=true;$("question").hidden=false;
+  $("questionTitle").textContent="Line "+e.line+" · "+(e.target?"Enter "+e.target:"Input "+e.number);
+  $("promptText").textContent=e.hint||"";
+  $("promptHelp").textContent=(e.bad?"Replace the highlighted value. ":"")+
+    "Enter "+e.wants+" in Program input. Press Enter to continue. Separate multiple values with spaces.";
+  $("run").textContent="Continue";
+  const el=$("stdin");
+  const values=Array.from(el.value.matchAll(/[^\s,]+/g));
+  const item=values[e.number-1];
+  if(item){el.setAttribute("aria-invalid","true");el.setSelectionRange(item.index,item.index+item[0].length);}
+  else{
+    if(el.value&&!/[\s,]$/.test(el.value))el.value+=" ";
+    el.setSelectionRange(el.value.length,el.value.length);
+  }
+  el.focus();$("question").scrollIntoView({block:"nearest"});
+}
+$("stdin").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey&&!$("localMode").open){e.preventDefault();$("run").click();}
+});
+$("input").addEventListener("input",resetQuestion);
+$("stdin").addEventListener("input",()=>$("stdin").removeAttribute("aria-invalid"));
+function editorLabels(lang){
+  $("localMode").open=false;prepareCompiler();
+  resetQuestion();
+  editLang=lang;$("syntax").value=lang;
+  $("save").textContent="Save ."+lang;
+  $("hint").textContent=({c:"int, arrays, loops, scanf, printf",cpp:"int, arrays, vector<int>, cin, cout",java:"static methods, int[], Scanner, System.out",py:"integers, lists, range, def, print, int(input())"})[lang];
+  $("error").hidden=true;
+}
+$("quick").onclick=e=>{if(e.target.dataset.create)edit(true,e.target.dataset.create);};
+function edit(fresh,lang=dialect) {
+  editingNew=fresh;drafts={};
+  editorStart=fresh?starters[lang]:source;
+  initialInput=fresh?"":userInput;
+  $("input").value=editorStart;$("stdin").value=initialInput;
+  editorLabels(lang);
+  openSheet("editor",fresh?"New program":"Edit code");
+  $("input").focus();if(fresh)$("input").select();else $("input").setSelectionRange(0,0);
+}
+$("syntax").onchange=e=>{
+  const lang=e.target.value,el=$("input");
+  drafts[editLang]=el.value;
+  if(el.value===starters[editLang]||!el.value.trim()){
+    el.value=drafts[lang]??starters[lang];el.focus();el.select();
+  }
+  editorLabels(lang);
+};
+$("starter").onclick=()=>{
+  if($("input").value.trim()&&$("input").value!==starters[editLang]&&!confirm("Replace the editor text with a sample?"))return;
+  $("input").value=starters[editLang];$("error").hidden=true;
+};
+$("edit").onclick=()=>edit(false);
+$("new").onclick=()=>edit(true);
+function visualize(readOnly){
+  if(compilerBusy)return;
+  try {
+    const text=$("input").value;
+    if(editingNew&&!pendingRead&&!canReplace())return;
+    const match=readOnly?-1:examples.findIndex(e=>e[3]===text&&(e[5]||"c")===editLang);
+    loadProgram(text,match,false,editLang,$("stdin").value,readOnly);
+    $("modal").close();
+  }catch(e){
+    if(e.request){askForInput(e);return;}
+    resetQuestion();
+    $("error").hidden=false;
+    $("error").textContent=(e instanceof RangeError?"Too much nesting. Simplify this program.":e.message);
+    const n=Number(e.message.match(/^Line (\d+)/)?.[1]);
+    if(e.message.includes("Program input"))$("stdin").focus();
+    else if(n){
+      const lines=$("input").value.split("\n"),start=lines.slice(0,n-1).join("\n").length+(n>1?1:0);
+      $("input").focus();$("input").setSelectionRange(start,start+(lines[n-1]?.length||0));
+      $("input").scrollTop=Math.max(0,(n-4)*22);
+    }
+  }
+}
+$("run").onclick=()=>visualize(false);
+$("walk").onclick=()=>visualize(true);
+$("input").onkeydown=e=>{
+  if(e.key==="Tab"&&!e.shiftKey) {
+    e.preventDefault();const el=e.target;el.setRangeText("    ",el.selectionStart,el.selectionEnd,"end");
+  }
+  if (e.key==="Enter"&&(e.ctrlKey||e.metaKey)) { e.preventDefault();$("run").click(); }
+};
+$("import").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const file=e.target.files[0];e.target.value="";
+  if(!file)return;
+  try {
+    if(file.size>48000) throw new Error("Choose a smaller source file.");
+    const code=await file.text();
+    if(code.length>Cinema.limits.text) throw new Error("Use up to 12,000 characters.");
+    if($("input").value!==editorStart&&$("input").value!==starters[editLang]&&!confirm("Replace the editor contents?"))return;
+    const ext=file.name.split(".").at(-1).toLowerCase();
+    editorLabels(["cc","cxx"].includes(ext)?"cpp":Object.hasOwn(langNames,ext)?ext:editLang);
+    $("input").value=code;$("error").hidden=true;
+  } catch(error){$("error").hidden=false;$("error").textContent=error.message;}
+};
+$("save").onclick=()=>{
+  let content=$("input").value;
+  if (editLang==="c"&&!/^\s*#\s*include\s*<stdio\.h>/m.test(content)&&/\b(?:scanf|printf)\s*\(/.test(content))
+    content="#include <stdio.h>\n\n"+content;
+  const url=URL.createObjectURL(new Blob([content],{type:"text/plain"}));
+  const a=document.createElement("a");a.href=url;a.download=fileName(content,editLang);
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+$("copy").onclick=async()=>{
+  try {await navigator.clipboard.writeText(source);toast("Code copied");}
+  catch {edit(false);$("input").select();$("error").textContent="Press Ctrl+C to copy the selected code.";$("error").hidden=false;}
+};
+$("screen").onclick=async()=>{
+  try {if(document.fullscreenElement) await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
+  catch {toast("Use the browser’s full screen control.");}
+};
+document.onfullscreenchange=()=>{
+  $("screen").setAttribute("aria-label",document.fullscreenElement?"Exit full screen":"Enter full screen");
+};
+document.addEventListener("keydown",e=>{
+  if ($("modal").open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches("select,textarea"))return;
+  if(e.key===" " && e.target.matches("button") && e.target.matches(":focus-visible"))return;
+  const keys={" ":toggle,ArrowLeft:()=>jump(position-1),ArrowRight:()=>jump(position+1),Home:()=>jump(0),End:()=>jump(trace.length-1)};
+  if(Object.hasOwn(keys,e.key)) {e.preventDefault();keys[e.key]();}
+});
+// Offline video renderer. The player and both video formats read the same snapshots.
+const film=$("film"),g=film.getContext("2d",{alpha:false});
+const peach="#ff955d",lavender="#b8a4ff",white="#f4f4fb",dim="#aaaabd",mint="#9aebbc";
+const mono='Consolas,"Liberation Mono",monospace',sans='"Segoe UI",Arial,sans-serif';
+function box(x,y,w,h,r,color){
+  g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2,h/2));g.fill();
+}
+function label(value,x,y,size,color,max=1200,weight=500,font=mono,align="left"){
+  g.font=weight+" "+size+"px "+font;
+  g.textAlign=align;g.textBaseline="middle";g.fillStyle=color;
+  let s=String(value);
+  if(s.length>160)s=s.slice(0,159)+"…";
+  if(g.measureText(s).width>max){
+    let n=Math.floor(s.length*max/g.measureText(s).width);
+    while(n>0&&g.measureText(s.substring(0,n)+"…").width>max)n--;
+    s=s.substring(0,n)+"…";
+  }
+  g.fillText(s,x,y,max);
+}
+function wrapText(s,x,y,w,size,lines,color,font=sans){
+  g.font="500 "+size+"px "+font;
+  const len=Math.max(1,Math.floor(w/g.measureText("M").width));
+  for(let k=0;k<lines&&s;k++){
+    let n=Math.min(170,s.length);
+    if(g.measureText(s.slice(0,n)).width>w){
+      n=len;
+      while(n<Math.min(170,s.length)&&g.measureText(s.slice(0,n+1)).width<=w)n++;
+      const p=s.lastIndexOf(" ",n);if(p>n*.55)n=p;
+    }
+    label(k===lines-1?s:s.slice(0,n),x,y+k*(size+9),size,color,w,500,font);
+    s=s.slice(n).trimStart();
+  }
+}
+let lines=[],runs=[],ticket=null,movieURL="",fps=24;
+function timing(){
+  const seconds=.85/Number($("rate").value);
+  const count=Math.ceil((trace.length*seconds+1.4)*fps);
+  return {seconds,count,duration:count/fps};
+}
+function drawCode(x,y,w,h,f,prev,t){
+  box(x,y,w,h,20,"#191920");
+  label($("filename").textContent,x+24,y+32,20,white,w-180,600);
+  label(f.outputOnly?"Source":"Ln "+f.line,x+w-24,y+32,18,peach,132,600,mono,"right");
+  box(x,y+60,w,1,0,"#33333e");
+  const height=31,total=Math.floor((h-83)/height);
+  const start=n=>Math.max(0,Math.min(n-1-Math.floor(total/2),lines.length-total));
+  const offset=start(f.line);
+  g.save();g.beginPath();g.rect(x,y+65,w,h-72);g.clip();
+  const top=y+91;
+  const mark=top+(f.line-1-offset)*height;
+  if(!f.outputOnly){box(x+1,mark-15,w-2,31,0,"#392921");box(x+1,mark-15,4,31,2,peach);}
+  for(let j=Math.max(0,Math.floor(offset)-1);j<Math.min(lines.length,Math.ceil(offset)+total+1);j++){
+    const cy=top+(j-offset)*height;
+    label(j+1,x+52,cy,17,!f.outputOnly&&f.line===j+1?peach:"#848496",48,500,mono,"right");
+    let px=x+70;
+    const size=Math.min(20,Math.max(13,Math.floor((w-88)/Math.max(1,lines[j].length)/.61)));
+    for(const [text,color] of runs[j]){
+      if(px>=x+w-23)break;
+      label(text,px,cy,size,color,x+w-15-px,500);
+      px+=g.measureText(text).width;
+    }
+  }
+  g.restore();
+}
+function drawData(x,y,w,h,f,prev,t){
+  box(x,y,w,h,20,"#1b1a24");
+  const arrays=Object.keys(f.vars).filter(k=>Array.isArray(f.vars[k]));
+  const id=arrays.find(k=>f.touches.some(a=>a.id===k))||arrays.find(k=>k===arrayKey)||arrays[0];
+  const vars=Object.entries(f.vars).filter(([,v])=>!Array.isArray(v));
+  const nested=f.calls.length>1;
+  const heading=f.outputOnly?"Output replay":walk?"Walkthrough · Source only":f.pattern?"Console":f.output&&(f.type==="print"||f===trace.at(-1))&&(!id||f.output.trim().split("\n").length>=3)?"Console":id?id+"["+f.vars[id].length+"]":nested?"Call stack":"Local memory";
+  label(heading,x+24,y+32,20,white,w-215,600);
+  label(walk?"LINE "+f.line:f.type.toUpperCase(),x+w-24,y+32,17,peach,164,700,mono,"right");
+  box(x,y+60,w,1,0,"#343440");
+  const end=y+h-101;
+  if(f.outputOnly||f.pattern||!walk&&f.output&&(f.type==="print"||f===trace.at(-1))&&(!id||f.output.trim().split("\n").length>=3)){
+    const linesOut=f.output.replace(/\n$/,"").split("\n"),longest=Math.max(1,...linesOut.map(s=>s.length));
+    const size=Math.min(23,Math.max(12,Math.floor((w-56)/(longest*.61))),Math.max(12,Math.floor((end-y-83)/linesOut.length)-5));
+    const visible=linesOut.slice(-Math.floor((end-y-78)/(size+5)));
+    visible.forEach((v,i)=>label(v,x+24,y+88+(size+5)*i,size,mint,w-48,500));
+  }else if(walk){
+    wrapText(lines[f.line-1].trim(),x+26,y+108,w-52,24,Math.floor((h-205)/33),lavender,mono);
+  }else if(id){
+    const values=f.vars[id],old=prev.vars[id],n=values.length;
+    const max=Math.max(1,...values.map(Math.abs)),oldMax=Array.isArray(old)?Math.max(1,...old.map(Math.abs)):1;
+    const stride=Math.min(110,(w-42)/n),base=end-(vars.length?83:52),bh=base-y-122;
+    const gap=Math.min(13,stride*.16),bw=stride-gap;
+    const left=x+(w-stride*n)/2;
+    values.forEach((v,j)=>{
+      const a=Array.isArray(old)&&j<old.length?Math.abs(old[j])/oldMax:0;
+      const b=Math.abs(v)/max,bar=12+bh*(a+(b-a)*t);
+      const lit=f.touches.some(r=>r.id===id&&r.p===j)||f.change===id+"["+j+"]";
+      const px=left+j*stride+gap/2,py=base-bar;
+      const grad=g.createLinearGradient(px,py,px,base);
+      grad.addColorStop(0,lit?"#ffb87d":"#c5b3ff");grad.addColorStop(1,lit?"#f5753f":"#8669df");
+      box(px,py,bw,bar,7,grad);
+      label(show(v),px+bw/2,py-18,Math.min(22,Math.max(11,Math.floor(bw/(show(v).length*.62)))),lit?peach:white,stride-1,700,mono,"center");
+      label(j,px+bw/2,base+21,Math.min(16,bw*.72),lit?peach:dim,bw+2,500,mono,"center");
+    });
+    if(vars.length){
+      const ordered=vars.slice().sort(([a],[b])=>Number(b===f.change)-Number(a===f.change));
+      label(ordered.map(([k,v])=>k+" = "+show(v)).join("   "),x+25,end-21,19,lavender,w-50,600);
+    }
+  }else if(nested){
+    const calls=f.calls.slice(-4).reverse();
+    calls.forEach((call,i)=>{
+      const py=y+78+i*65+(i?0:(1-t)*9);
+      box(x+25+12*i,py,w-50-24*i,54,10,i?"#2b293b":"#482f24");
+      label(call+(i===0&&f.type==="return"&&f.result!=null?" → "+f.result:""),x+46+12*i,py+27,21,i?lavender:peach,w-100-24*i,600);
+    });
+  }else if(vars.length){
+    const cols=vars.length<3?vars.length:3,cw=(w-36)/cols;
+    const rows=Math.min(3,Math.ceil(vars.length/cols)),ch=Math.min(126,(end-y-88)/rows);
+    const focus=vars.findIndex(([id])=>id===f.change),start=Math.max(0,Math.min(vars.length-9,focus-4));
+    vars.slice(start,start+9).forEach(([k,v],j)=>{
+      const fresh=f.change===k,px=x+18+(j%cols)*cw+6;
+      const top=y+66+(end-y-66-rows*ch)/2+Math.floor(j/cols)*ch+6+(fresh?(1-t)*9:0);
+      box(px,top,cw-12,ch-12,12,fresh?"#462f25":"#2c2a3b");
+      label(k,px+(cw-12)/2,top+(ch-12)*.31,18,white,cw-26,500,mono,"center");
+      label(show(v),px+(cw-12)/2,top+(ch-12)*.7,27,fresh?peach:lavender,cw-26,700,mono,"center");
+    });
+  }else{
+    label(f.output?"Console":f.calls.at(-1),x+w/2,(y+64+end)/2,31,lavender,w-64,600,mono,"center");
+  }
+  box(x+16,end+7,w-32,78,12,"#121218");
+  label(walk?"MODE":heading==="Console"&&vars.length?"VARS":"OUTPUT",x+34,end+47,16,dim,86,600);
+  const out=heading==="Console"&&vars.length?vars.map(([k,v])=>k+" = "+show(v)).join("  "):f.output.trimEnd().replace(/\n/g,"  ↵  ");
+  const maxLen=Math.floor((w-157)/(19*.61));
+  const tail=out.length>maxLen?"…"+out.slice(1-maxLen):out;
+  label(walk?"Source order · No execution":tail||"—",x+128,end+47,19,mint,w-157,500);
+}
+function paint(index,t=1,progress=(index+1)/trace.length){
+  const f=trace[index],prev=trace[Math.max(0,index-1)],W=film.width,H=film.height,vertical=W<H;
+  g.fillStyle="#101015";g.fillRect(0,0,W,H);
+  box(31,28,37,34,8,peach);
+  g.fillStyle="#291d18";g.beginPath();g.moveTo(45,36);g.lineTo(45,54);g.lineTo(58,45);g.fill();
+  label("Code",78,46,28,white,92,700,sans);const width=g.measureText("Code").width;
+  label("Cinema",78+width,46,28,peach,145,700,sans);
+  label($("name").textContent,W-32,46,25,white,W-305,600,sans,"right");
+  if(vertical){
+    drawCode(26,87,W-52,451,f,prev,t);drawData(26,554,W-52,511,f,prev,t);
+  }else{
+    drawCode(30,86,577,489,f,prev,t);drawData(625,86,625,489,f,prev,t);
+  }
+  const y=vertical?1100:608;
+  label("STEP "+(index+1)+" / "+trace.length,32,y,17,peach,255,700);
+  label(langNames[dialect]+"  ·  "+(language==="hi"?"Hinglish":"English"),W-32,y,18,dim,290,500,sans,"right");
+  wrapText(f[language],32,y+40,W-64,vertical?24:23,vertical?3:2,white);
+  box(32,H-24,W-64,6,3,"#32323d");box(32,H-24,Math.max(6,(W-64)*progress),6,3,peach);
+}
+function resetPreview(){
+  $("result").pause();$("result").removeAttribute("src");$("result").load();$("result").hidden=true;
+  if(movieURL)URL.revokeObjectURL(movieURL);movieURL="";
+  $("download").hidden=true;$("download").removeAttribute("href");film.hidden=false;
+}
+function busy(v){
+  for(const k of ["shape","rate","format"])$(k).disabled=v;
+  $("cancel").hidden=!v;$("generate").hidden=v;$("progress").hidden=!v;
+}
+function stopVideo(){
+  if(ticket){ticket.stop=true;if(ticket.recorder?.state==="recording")ticket.recorder.stop();ticket=null;}
+  resetPreview();busy(false);
+}
+function movieSettings(){
+  resetPreview();
+  const wide=$("shape").value==="wide";
+  film.width=wide?1280:720;film.height=wide?720:1280;
+  const {duration}=timing(),s=Math.ceil(duration);
+  $("summary").textContent=film.width+" × "+film.height+"   ·   "+trace.length+" steps   ·   "+Math.floor(s/60)+"m "+String(s%60).padStart(2,"0")+"s   ·   "+(language==="en"?"English":"Hinglish");
+  $("notice").textContent="All steps from the start, without audio. Keep this tab open.";
+  paint(position);
+}
+$("rate").innerHTML=$("speed").innerHTML;
+$("shape").onchange=$("rate").onchange=$("format").onchange=movieSettings;
+$("export").onclick=()=>{
+  openSheet("studio","Export video");
+  lines=source.split("\n").map(l=>l.replaceAll("\t","    "));
+  const palette={kw:"#c7a8ff",num:"#ffad7c",fn:"#82d5ff",str:"#a4dda8",co:"#969aa8"};
+  runs=rows.map(r=>Array.from(r.lastElementChild.childNodes,n=>[n.textContent.replaceAll("\t","    "),palette[n.className]||"#e0dfec"]));
+  $("rate").value=$("speed").value;
+  movieSettings();
+};
+$("cancel").onclick=()=>{stopVideo();movieSettings();$("notice").textContent="Export cancelled.";};
+function drawMoment(n,clock){
+  const step=n/(fps*clock.seconds),idx=Math.min(trace.length-1,Math.floor(step));
+  const p=Math.min(1,(step-idx)*clock.seconds/Math.min(.32,clock.seconds*.8));
+  paint(idx,1-(1-p)**3,Math.min(1,(step+.2)/trace.length));
+  $("progress").value=(n+1)/clock.count;
+}
+const rest=ms=>new Promise(r=>setTimeout(r,ms));
+async function encodeFrames(job,clock,ext){
+  if(!window.VideoEncoder||!window.VideoFrame)throw Error("Fast export unavailable.");
+  const mp4=ext==="mp4",width=film.width,height=film.height;
+  const config={codec:mp4?"avc1.42001f":"vp8",width,height,bitrate:3100000,framerate:fps,latencyMode:"realtime"};
+  if(mp4)config.avc={format:"avc"};
+  if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error("Unsupported encoder.");
+  const lib=Containers[ext],target=new lib.ArrayBufferTarget();
+  const muxer=new lib.Muxer({target,video:{codec:mp4?"avc":"V_VP8",width,height,frameRate:fps},...(mp4?{fastStart:"in-memory"}:{})});
+  let failure,bytes=0;
+  const encoder=new VideoEncoder({
+    output:(chunk,metadata)=>{
+      if(job.stop||failure)return;
+      try{bytes+=chunk.byteLength;if(bytes>240000000)throw Error("Video too large. Increase the export speed.");
+        muxer.addVideoChunk(chunk,metadata);
+      }catch(e){failure=e;}
+    },error:e=>{failure=e;}
+  });
+  try{
+    encoder.configure(config);
+    const time=n=>Math.round(n*1e6/fps);
+    for(let n=0;n<clock.count;n++){
+      if(job.stop)return;
+      if(failure)throw failure;
+      drawMoment(n,clock);
+      const frame=new VideoFrame(film,{timestamp:time(n),duration:time(n+1)-time(n)});
+      try{encoder.encode(frame,{keyFrame:n%(fps*2)===0});}finally{frame.close();}
+      if(n%6===0){
+        $("notice").textContent="Rendering "+ext.toUpperCase()+" · "+Math.floor(100*n/clock.count)+"%";
+        await rest(0);
+      }
+      while(encoder.encodeQueueSize>8&&!failure&&!job.stop)await rest(5);
+    }
+    await encoder.flush();if(failure)throw failure;
+    muxer.finalize();return new Blob([target.buffer],{type:"video/"+ext});
+  }finally{if(encoder.state!=="closed")encoder.close();}
+}
+async function recordLive(job,clock,ext){
+  const type="video/"+ext;
+  if(!window.MediaRecorder||!film.captureStream||!MediaRecorder.isTypeSupported(type))throw Error("This format is unavailable. Try WebM in desktop Chrome or Edge.");
+  const stream=film.captureStream(fps),parts=[];
+  try{
+    const recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:3100000});
+    const ended=new Promise((resolve,reject)=>{
+      recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+      recorder.onstop=resolve;recorder.onerror=()=>reject(Error("Recording failed. Try a different format."));
+    });
+    job.recorder=recorder;drawMoment(0,clock);recorder.start(1000);
+    const start=performance.now();
+    for(let n=0;n<clock.count&&!job.stop;){
+      drawMoment(n,clock);$("notice").textContent="Recording in real time · "+Math.floor(n*100/clock.count)+"%. Keep this tab visible.";
+      await rest(Math.max(1,start+(n+1)*1000/fps-performance.now()));
+      n=Math.max(n+1,Math.floor((performance.now()-start)*fps/1000));
+    }
+    if(recorder.state!=="inactive")recorder.stop();
+    job.recorder=null;await ended;return new Blob(parts,{type});
+  }finally{stream.getTracks().forEach(t=>t.stop());}
+}
+$("generate").onclick=async()=>{
+  const job=ticket={stop:false},clock=timing(),ext=$("format").value;
+  resetPreview();busy(true);$("progress").value=0;
+  try{
+    let blob;
+    try{blob=await encodeFrames(job,clock,ext);}catch(e){
+      if(job.stop)return;
+      if(e.message.includes("too large"))throw e;
+      blob=await recordLive(job,clock,ext);
+    }
+    if(job.stop)return;
+    if(!blob?.size)throw Error("No video generated. Choose a different format.");
+    movieURL=URL.createObjectURL(blob);
+    $("download").download="CodeCinema-"+dialect+"-"+$("shape").value+"."+ext;
+    $("download").href=movieURL;$("download").hidden=false;
+    film.hidden=true;$("result").src=movieURL;$("result").hidden=false;
+    $("notice").textContent=ext.toUpperCase()+" ready · "+(blob.size/1048576).toFixed(2)+" MB";
+    busy(false);$("generate").hidden=true;
+  }catch(e){
+    if(!job.stop){busy(false);$("notice").textContent=e.message;paint(position);}
+  }finally{if(ticket===job)ticket=null;}
+};
+
+// The optional desktop launcher opens this page with a private session key.
+// The static file never sends code to a service.
+const localKey=location.hostname==="127.0.0.1"&&location.protocol==="http:"&&/^#local=[a-f0-9]{64}$/.test(location.hash)?location.hash.slice(7):"";
+let compilerBusy=false,activeRequest=null;
+if(localKey){
+  $("localMode").hidden=false;
+  $("localTag").hidden=false;
+  $("localGuide").hidden=false;
+}
+function prepareCompiler(){
+  $("trust").checked=false;
+  $("compile").disabled=true;
+  $("compilerHint").textContent="Only run your own trusted code. A native program can access your files. Enter all input first.";
+}
+$("trust").onchange=()=>{$("compile").disabled=!$("trust").checked||compilerBusy;};
+$("input").addEventListener("input",prepareCompiler);
+$("stdin").addEventListener("input",prepareCompiler);
+
+$("localMode").ontoggle=()=>{
+  const open=$("localMode").open;
+  $("stdin").rows=open?3:1;
+  $("stdin").placeholder=open?"Enter all input here before compiling. Use a new line for each input() call.":"Enter values now or when prompted";
+  if(open)$("localMode").scrollIntoView({block:"nearest"});
+};
+$("compile").onclick=async()=>{
+  if(!localKey||compilerBusy||!$("trust").checked)return;
+  const code=$("input").value,lang=editLang,stdin=$("stdin").value;
+  if(!code.trim())return;
+  if(editingNew&&!pendingRead&&!canReplace())return;
+  try{Cinema.run(code,lang,stdin);}
+  catch(e){
+    if(e.request&&!e.bad){
+      askForInput(e);
+      $("promptHelp").textContent="Enter all values in Program input, then select I trust this code and Compile & run. Use a new line for each Python input() call.";
+      $("run").textContent="Visualize";return;
+    }
+  }
+  compilerBusy=true;resetQuestion();
+  const fields=[...$("editor").querySelectorAll("button,input,textarea,select")];
+  fields.forEach(el=>el.disabled=true);
+  $("error").hidden=true;
+  $("compilerHint").textContent="Running locally…";
+  const controller=activeRequest=new AbortController();
+  try{
+    const response=await fetch("/run",{method:"POST",headers:{"Content-Type":"application/json","X-CodeCinema":localKey},
+      body:JSON.stringify({code,lang,stdin}),signal:controller.signal,cache:"no-store",redirect:"error"});
+    if(!response.ok)throw Error("Local session unavailable. Restart the launcher.");
+    const data=await response.json();
+    if(data.error)throw Error(data.error);
+    const out=data.output;
+    let frames=null;
+    try{
+      const simulated=Cinema.run(code,lang,stdin);
+      if(simulated.at(-1).output===out)frames=simulated;
+    }catch{}
+    loadProgram(code,-1,false,lang,stdin,false,frames||outputFrames(out));
+    $("name").textContent=langNames[lang]+(frames?" · Output matched":" · Output replay");
+    $("verified").hidden=false;
+    $("verified").textContent=frames?"Local output matches the simulation. Animation uses simulated steps.":"Local run complete. Replaying output only. No line or variable trace.";
+    if(!frames){tab="out";render();}
+    $("modal").close();
+  }catch(e){
+    if(!controller.signal.aborted){
+      $("error").textContent=e.message;
+      $("error").hidden=false;
+      $("error").scrollIntoView({block:"nearest"});
+    }
+  }finally{
+    fields.forEach(el=>el.disabled=false);
+    compilerBusy=false;activeRequest=null;prepareCompiler();
+  }
+};
+function outputFrames(text){
+  const steps=[],chunks=text.match(/[^\n]*\n|[^\n]+$/g)||[""];
+  const stride=Math.max(1,Math.ceil(chunks.length/180));
+  let result="";
+  function add(en,hi){
+    steps.push({outputOnly:true,output:result,line:1,type:"output",fn:"Output",calls:["Output"],change:"",vars:{},touches:[],en,hi});
+  }
+  add("Local run · Output replay only. No variable trace.","Local run · Sirf output ka replay. Variable trace nahi hai.");
+  if(chunks.length===1&&text.length>0){
+    const len=Math.max(1,Math.ceil(text.length/18));
+    for(let n=0;n<text.length;n+=len){result+=text.slice(n,n+len);add("Replaying program output.","Program ka output dikh raha hai.");}
+  }else for(let i=0;i<chunks.length;i+=stride){
+    result+=chunks.slice(i,i+stride).join("");
+    add("Replaying program output.","Program ka output dikh raha hai.");
+  }
+  add(text?"Output complete.":"Program finished without printing.","Program khatam hua.");
+  return steps;
+}
+
+loadProgram(examples[0][3],0,true);
+new ResizeObserver(()=>{drawScene();highlight();}).observe($("canvas"));
+</script>
+</body></html>
